@@ -1,5 +1,7 @@
 # Métricas de wires
 
+**Set real vacío · Resultado de todas las métricas: no medido.**
+
 Definiciones para medir las ocho métricas del spec (`spec-bot-rpa.md`, sección «Métricas») sobre el set de evaluación de `evals/wires/`. Este documento define **qué se mide, cómo se calcula y de dónde sale cada número**; no reporta resultados. Los resultados se publican aparte, cuando existan y estén medidos.
 
 > **Regla dura:** ninguna métrica se reporta sin **fecha de medición** y **set de datos**. Nada sintético se presenta como real.

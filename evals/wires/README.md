@@ -6,6 +6,12 @@ La regla del proyecto: **datos reales antes que demos, y nada sintético present
 
 > **Aviso:** este set es material de prueba. No constituye certificación oficial del Ministerio de Hacienda de Costa Rica ni de ninguna herramienta de RPA.
 
+## Importación privada
+
+Desde la raíz, ejecutar `corepack pnpm cases` para crear y validar la carpeta local vacía o revisar sus XML. Con `corepack pnpm cases "ruta/a/carpeta-autorizada"` se copian únicamente los XML legibles del primer nivel que pasan el parser de wires. Los archivos se guardan con el SHA-256 de sus bytes como nombre, sin sobrescribir y sin imprimir rutas, claves ni contribuyentes.
+
+Se excluyen duplicados por clave, nombres marcados como sintéticos y fixtures conocidos por hash o clave. El parser verifica estructura, versión y límites de XML. La procedencia, el permiso de uso y la firma requieren verificación independiente. La importación no crea etiquetas ni calcula métricas. El código de salida 1 indica archivos inválidos, sintéticos o un error de importación. Revisar los contadores antes de evaluar.
+
 ## Estructura
 
 ```text

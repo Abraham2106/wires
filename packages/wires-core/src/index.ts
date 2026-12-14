@@ -6,3 +6,4 @@ export * from "./deadline.js";
 export * from "./xml/safe-parse.js";
 export * from "./rules/index.js";
 export * from "./store/memory.js";
+export * from "./store/postgres.js";

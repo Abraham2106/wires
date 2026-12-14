@@ -10,13 +10,24 @@ import {
   readJsonBody,
   sendJson,
 } from "./http-utils.js";
+import { createPostgresRuntime, type OfflineRuntime } from "@wires/wires-core";
 import { createSeededRuntime } from "./seed.js";
 
 const HOST = "127.0.0.1";
 const DEFAULT_PORT = 8790;
 
 export async function startServer(port = DEFAULT_PORT): Promise<http.Server> {
-  const runtime = await createSeededRuntime();
+  const persistent = process.env["WIRES_STORE"] === "postgres" && !process.env["VITEST"];
+  const configured = (key: string) => {
+    const value = process.env[key]?.trim();
+    if (!value) throw new Error("ERR_REQUIRED: " + key);
+    return value;
+  };
+  const pg = persistent ? createPostgresRuntime(configured("DATABASE_URL"), {
+    tenantId: configured("WIRES_TENANT_ID"),
+    pymeCedula: configured("WIRES_PYME_CEDULA"),
+  }) : null;
+  const runtime: OfflineRuntime = pg ?? await createSeededRuntime();
   const api = createConsoleApi(runtime);
   const indexPath = new URL("../public/index.html", import.meta.url);
   // Con puerto 0 (tests) el puerto real lo asigna el sistema al escuchar.
@@ -100,12 +111,13 @@ export async function startServer(port = DEFAULT_PORT): Promise<http.Server> {
       } else {
         sendJson(res, 500, {
           error: "ERR_INTERNAL",
-          message: err instanceof Error ? err.message : String(err),
+          message: "Error interno de la consola",
         });
       }
     }
   });
 
+  if (pg) server.once("close", () => { void pg.close(); });
   await new Promise<void>((resolve) => {
     server.listen(port, HOST, () => resolve());
   });

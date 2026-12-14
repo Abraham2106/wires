@@ -1,4 +1,4 @@
-import { exec as execCallback } from "node:child_process";
+import { execFile as execCallback } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -40,13 +40,18 @@ export async function launchPad(
   if (options.dryRun === true) {
     return { url, launched: false };
   }
-  // `start` usa el manejador registrado para el esquema ms-powerautomate.
-  await exec(`cmd /c start "" "${url.replace(/"/g, "%22")}"`);
+  if (process.env["CI"] || process.env["VITEST"] || process.env["NODE_ENV"] === "test") {
+    throw new Error("ERR_PAD_OFFLINE");
+  }
+  await exec("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command",
+    "Start-Process -FilePath $env:WIRES_PAD_URL -ErrorAction Stop"],
+    { windowsHide: true, env: { ...process.env, WIRES_PAD_URL: url } });
   return { url, launched: true };
 }
 
 /** Fila aprobada que el flujo de PAD lee del disco. */
 export interface PadInput {
+  readonly runId?: string;
   readonly proposalId: string;
   readonly contentHash: string;
   readonly fila: Readonly<Record<string, string | number>>;
@@ -108,7 +113,8 @@ export async function readPadResult(
   }
   const record = parsed as Record<string, unknown>;
   return {
-    ok: record["ok"] === true || record["estado"] === "OK",
+    ok: (record["ok"] === true || (record["ok"] === undefined && record["estado"] === "OK")) &&
+      (record["estado"] === undefined || record["estado"] === "OK") && record["error"] == null,
     runId: typeof record["runId"] === "string" ? record["runId"] : null,
     proposalId:
       typeof record["proposalId"] === "string" ? record["proposalId"] : null,
@@ -120,18 +126,19 @@ export async function readPadResult(
 
 /**
  * Un resultado viejo o de otra propuesta no puede cerrar la cola: se exige
- * correlación con la propuesta (y su hash si el flujo lo escribió).
+ * correlación con la propuesta (hash e intento cuando se solicitan).
  */
 export function assertPadResultMatches(
   result: PadResultFile,
-  expected: { proposalId: string; contentHash?: string },
+  expected: { proposalId: string; contentHash?: string; runId?: string },
 ): void {
+  if (expected.runId !== undefined && expected.runId !== result.runId) throw new Error("ERR_PAD_RESULT_MISMATCH: runId");
   if (result.proposalId !== expected.proposalId) {
     throw new Error("ERR_PAD_RESULT_MISMATCH: proposalId");
   }
   if (
     expected.contentHash !== undefined &&
-    result.contentHash !== null &&
+
     result.contentHash !== expected.contentHash
   ) {
     throw new Error("ERR_PAD_RESULT_MISMATCH: contentHash");

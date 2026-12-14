@@ -18,6 +18,7 @@
     "@wires/approval-gate": "workspace:*",
     "@wires/core": "workspace:*",
     "fast-xml-parser": "^5.2.5",
+    "postgres": "^4.3.0",
     "zod": "^4.6.7"
   }
 }

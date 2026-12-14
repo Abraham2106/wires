@@ -21,7 +21,7 @@ export interface MensajeReceptorInput {
 }
 
 const MENSAJE_RECEPTOR_NS =
-  "https://cdn.comprobantelectronico.go.cr/xml-schemas/v4.4/mensajeReceptor";
+  "https://cdn.comprobanteselectronicos.go.cr/xml-schemas/v4.4/mensajeReceptor";
 
 function escapeXml(value: string): string {
   return value

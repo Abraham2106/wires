@@ -37,10 +37,12 @@ Implementado y verificado con pruebas offline:
 - `@wires/pad-bridge`: constructor de la URL `ms-powerautomate:` y lectura del
   archivo de resultado (solo Windows para lanzar).
 
-Diseñado pero **no implementado**: lectura real de Gmail desde UiPath, envío real
-al sandbox de Hacienda, flujo de Power Automate Desktop, persistencia Postgres en
-runtime (las migraciones están), y el set de facturas reales. Ver
-`docs/wires/` y `reports/`.
+**[Integraciones y configuración](docs/wires/integraciones.md)** · PostgreSQL
+opcional para documentos y aprobaciones, adaptador de Gmail para UiPath,
+entrega fiscal por SDK y puente atendido de PAD. Las pruebas externas se
+limitan a PostgreSQL de prueba y HTTP local. Faltan la publicación desde
+Studio, la ejecución del flujo en Excel y la validación con credenciales
+de Gmail y Hacienda sandbox. El [set real](evals/wires/README.md) está vacío.
 
 ## Arranque
 

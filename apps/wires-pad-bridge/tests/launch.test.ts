@@ -34,7 +34,7 @@ describe("launchPad", () => {
     });
     expect(result.launched).toBe(false);
     expect(result.url).toContain("ms-powerautomate:/console/flow/run");
-    expect(result.url).toContain("proposalId=prop-1");
+    expect(JSON.parse(new URL(result.url).searchParams.get("inputArguments")!).proposalId).toBe("prop-1");
   });
 });
 

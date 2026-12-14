@@ -1,4 +1,4 @@
-﻿# wires · Revisión de facturas electrónicas de Costa Rica
+# wires · Revisión de facturas electrónicas de Costa Rica
 
 **Portafolio de RPA y sistemas agénticos | Prototipo offline en TypeScript**
 
@@ -38,10 +38,10 @@ flowchart TD
 
 | Etapa | Evidencia en el repositorio | Límite actual |
 | --- | --- | --- |
-| Entrada | [Ingesta y reglas](../../packages/wires-core/tests/) sobre XML, receptor, duplicados, montos y plazo. R2, R6 y R7 consumen resultados de firma, estado fiscal y emisor. | El entorno offline simula esas tres verificaciones. [UiPath](../../rpa/uipath/CuadraIngesta/README.md) documenta el robot desatendido, la lectura de Gmail y la cola. |
+| Entrada | [Ingesta y reglas](../../packages/wires-core/tests/) sobre XML, receptor, duplicados, montos y plazo. R2, R6 y R7 consumen resultados de firma, estado fiscal y emisor. | El entorno offline simula esas tres verificaciones. [UiPath](../../rpa/uipath/CuadraIngesta/README.md) incluye un adaptador de Gmail probado con transporte simulado. Falta el flujo de Studio. |
 | Propuesta | [Agente](../../apps/wires-agent/tests/agent.test.ts) con modelo determinista y herramientas en proceso. Propone aceptar un caso válido y explica un rechazo. [MCP](../../apps/wires-mcp/src/tools.ts) expone diez herramientas de consulta y borrador. | La ejecución local del agente usa un adaptador directo. Falta validar el recorrido por transporte MCP con un modelo real. |
-| Revisión | [Consola local](../../apps/wires-console/tests/) y [compuerta](../../packages/approval-gate/tests/gate.test.ts) para aprobar, editar o rechazar. | Estado en memoria. Las migraciones SQL aún requieren integración con PostgreSQL. |
-| Salida fiscal | [Pruebas del outbox](../../packages/fiscal-outbox/tests/outbox.test.ts) cubren duplicados, invalidación en cola, respuesta 429 y resultado incierto. | El borrador XML y la entrega simulada quedan pendientes de validación en sandbox. |
+| Revisión | [Consola local](../../apps/wires-console/tests/) y [compuerta](../../packages/approval-gate/tests/gate.test.ts) para aprobar, editar o rechazar. | Memoria por defecto y [PostgreSQL opcional](integraciones.md) para documentos y aprobaciones. La auditoría sigue en memoria. |
+| Salida fiscal | [Pruebas del outbox](../../packages/fiscal-outbox/tests/outbox.test.ts) cubren duplicados, invalidación en cola, respuesta 429 y resultado incierto. | El SDK se probó contra loopback. Faltan la firma con certificado y la entrega en sandbox externo. |
 | Registro contable | [Puente PAD](../../apps/wires-pad-bridge/tests/) con pruebas de URL y lanzamiento. | [RegistrarCompra](../../rpa/power-automate/RegistrarCompra/README.md) describe el flujo atendido. Falta comprobar la confirmación humana y la fila escrita en Excel. |
 
 ## Controles y excepciones

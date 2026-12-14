@@ -12,6 +12,7 @@ export interface PadLaunchArgs {
   flowId: string;
   proposalId: string;
   resultFile: string;
+  runId?: string;
 }
 
 const PAD_URL_PREFIX = "ms-powerautomate:/console/flow/run";
@@ -37,24 +38,16 @@ export function assertSafeResultFile(resultFile: string): void {
 }
 
 export function buildPadUrl(args: PadLaunchArgs): string {
-  const entries: ReadonlyArray<readonly [keyof PadLaunchArgs, string]> = [
-    ["flowId", args.flowId],
-    ["proposalId", args.proposalId],
-    ["resultFile", args.resultFile],
-  ];
-
-  assertSafeResultFile(args.resultFile);
-
-  const query = entries
-    .map(([key, value]) => {
-      if (value.trim().length === 0) {
-        throw new Error("ERR_PAD_ARG_REQUIRED");
-      }
-      return `${key}=${encodeURIComponent(value)}`;
-    })
-    .join("&");
-
-  return `${PAD_URL_PREFIX}?${query}`;
+  const { flowId, proposalId, resultFile, runId } = args;
+  assertSafeResultFile(resultFile);
+  if (![flowId, proposalId, resultFile].every(v => v.trim())) throw new Error("ERR_PAD_ARG_REQUIRED");
+  if (runId !== undefined && !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(runId)) {
+    throw new Error("ERR_PAD_ARG_INVALID: runId");
+  }
+  const query = new URLSearchParams({ workflowId: flowId });
+  if (runId) query.set("runId", runId);
+  query.set("inputArguments", JSON.stringify({ proposalId, resultFile, runId }));
+  return PAD_URL_PREFIX + "?" + query.toString().replaceAll("+", "%20");
 }
 
 /**

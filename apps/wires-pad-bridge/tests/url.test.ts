@@ -10,9 +10,7 @@ const BASE_ARGS: PadLaunchArgs = {
 
 describe("buildPadUrl", () => {
   it("construye una URL estable con el esquema y la ruta esperados", () => {
-    expect(buildPadUrl(BASE_ARGS)).toBe(
-      "ms-powerautomate:/console/flow/run?flowId=flow-123&proposalId=propuesta-456&resultFile=C%3A%5Cwires%5Cresultados%5Cpropuesta-456.json",
-    );
+    expect(buildPadUrl(BASE_ARGS)).toMatch(/^ms-powerautomate:\/console\/flow\/run\?workflowId=flow-123&inputArguments=/);
   });
 
   it("codifica caracteres especiales en cada argumento", () => {
@@ -24,14 +22,14 @@ describe("buildPadUrl", () => {
 
     const url = buildPadUrl(args);
     // Los `&` de los valores no deben confundirse con separadores de query.
-    expect(url.split("&")).toHaveLength(3);
+    expect(url.split("&")).toHaveLength(2);
 
     const parsed = new URL(url);
     expect(parsed.protocol).toBe("ms-powerautomate:");
     expect(parsed.pathname).toBe("/console/flow/run");
-    expect(parsed.searchParams.get("flowId")).toBe(args.flowId);
-    expect(parsed.searchParams.get("proposalId")).toBe(args.proposalId);
-    expect(parsed.searchParams.get("resultFile")).toBe(args.resultFile);
+    expect(parsed.searchParams.get("workflowId")).toBe(args.flowId);
+    expect(JSON.parse(parsed.searchParams.get("inputArguments")!).proposalId).toBe(args.proposalId);
+    expect(JSON.parse(parsed.searchParams.get("inputArguments")!).resultFile).toBe(args.resultFile);
   });
 
   it.each(["flowId", "proposalId", "resultFile"] as const)(

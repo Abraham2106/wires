@@ -1,4 +1,4 @@
-import { ApprovalGate, InMemoryApprovalStore } from "@wires/approval-gate";
+import { ApprovalGate, type ApprovalStore, InMemoryApprovalStore } from "@wires/approval-gate";
 import {
   appendAuditEvent,
   verifyAuditChain,
@@ -57,6 +57,8 @@ function holidaysAround(date: Date): ReadonlySet<string> {
 }
 
 export interface OfflineRuntimeOptions {
+  readonly documentStore?: DocumentStorePort;
+  readonly approvalStore?: ApprovalStore;
   readonly pymeCedula?: string;
   readonly tenantId?: string;
   readonly now?: () => Date;
@@ -75,7 +77,7 @@ export interface OfflineRuntime {
   readonly pymeCedula: string;
   readonly numeroConsecutivoReceptor: string;
   readonly documentStore: DocumentStorePort;
-  readonly approvalStore: InMemoryApprovalStore;
+  readonly approvalStore: ApprovalStore;
   readonly gate: ApprovalGate;
   readonly ports: WiresPorts;
   readonly ingestService: IngestService;
@@ -94,8 +96,8 @@ export function createOfflineRuntime(options: OfflineRuntimeOptions = {}): Offli
   const numeroConsecutivoReceptor =
     options.numeroConsecutivoReceptor ?? "PENDIENTE-CONFIG-PYME";
 
-  const documentStore = new InMemoryDocumentStore();
-  const approvalStore = new InMemoryApprovalStore();
+  const documentStore = options.documentStore ?? new InMemoryDocumentStore();
+  const approvalStore = options.approvalStore ?? new InMemoryApprovalStore();
   const gate = new ApprovalGate(approvalStore, now);
   const auditSink = new InMemoryAuditSink();
 

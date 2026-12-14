@@ -22,6 +22,7 @@
     "dev:mcp": "tsx apps/wires-mcp/src/main.ts",
     "dev:agent": "tsx apps/wires-agent/src/main.ts",
     "wires": "tsx apps/wires-console/src/cli.ts",
+    "cases": "tsx packages/wires-core/src/cases.ts",
     "demo": "tsx apps/wires-console/src/demo.ts"
   },
   "devDependencies": {

@@ -61,5 +61,6 @@ export interface DeliveryPort {
   sendMensajeReceptor(input: {
     clave: string;
     xml: string;
+    item: OutboxItem;
   }): Promise<DeliveryResult>;
 }

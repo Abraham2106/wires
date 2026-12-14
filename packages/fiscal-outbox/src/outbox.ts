@@ -40,6 +40,7 @@ export async function enqueueApprovedMensajeReceptor(
   if (!verdict.allowed) {
     throw new Error(`ERR_OUTBOX_NOT_APPROVED: ${verdict.code}`);
   }
+  if (verdict.approvalId !== input.approvalId) throw new Error("ERR_OUTBOX_APPROVAL_MISMATCH");
   const now = (deps.now ?? (() => new Date()))().toISOString();
   const dedupeKey = sha256CanonicalJson({
     tenantId: input.tenantId,
@@ -125,15 +126,16 @@ export async function processNextOutboxItem(
   }
 
   const verdict = await deps.gate.check(item.proposalId);
-  if (!verdict.allowed) {
+  if (!verdict.allowed || verdict.approvalId !== item.approvalId) {
+    const reason = verdict.allowed ? "APPROVAL_MISMATCH" : verdict.code;
     const cancelled: OutboxItem = {
       ...item,
       estado: "CANCELADO",
-      ultimoError: `compuerta: ${verdict.code}`,
+      ultimoError: `compuerta: ${reason}`,
       actualizadoEn: current.toISOString(),
     };
     await deps.store.update(cancelled);
-    return { kind: "cancelled", itemId: item.id, reason: verdict.code };
+    return { kind: "cancelled", itemId: item.id, reason };
   }
 
   const intento = item.intento + 1;
@@ -150,6 +152,7 @@ export async function processNextOutboxItem(
     result = await deps.delivery.sendMensajeReceptor({
       clave: item.clave,
       xml: item.payloadXml,
+      item: inFlight,
     });
   } catch (err: unknown) {
     const reason = err instanceof Error ? err.message : String(err);
