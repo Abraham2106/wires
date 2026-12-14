@@ -1,5 +1,7 @@
 # wires
 
+![wires · automatización de facturas electrónicas](docs/wires/banner.svg)
+
 Bot agéntico de facturas electrónicas de Costa Rica. Recibe una factura (XML de
 Hacienda 4.4), la revisa con reglas deterministas, propone el registro contable y
 el Mensaje Receptor, y **no ejecuta nada hasta que una persona aprueba el
