@@ -37,12 +37,19 @@ Implementado y verificado con pruebas offline:
 - `@wires/pad-bridge`: constructor de la URL `ms-powerautomate:` y lectura del
   archivo de resultado (solo Windows para lanzar).
 
-**[Integraciones y configuración](docs/wires/integraciones.md)** · PostgreSQL
-opcional para documentos y aprobaciones, adaptador de Gmail para UiPath,
-entrega fiscal por SDK y puente atendido de PAD. Las pruebas externas se
-limitan a PostgreSQL de prueba y HTTP local. Faltan la publicación desde
-Studio, la ejecución del flujo en Excel y la validación con credenciales
-de Gmail y Hacienda sandbox. El [set real](evals/wires/README.md) está vacío.
+**[Integraciones y configuración](docs/wires/integraciones.md)**
+
+| Pieza | Qué hay implementado | Qué falta para decir "real" |
+| --- | --- | --- |
+| Gmail + UiPath | Lector de Gmail (`rpa/uipath/CuadraIngesta/gmail.mjs`), contrato `/ingest` y pruebas | Credenciales OAuth, `Main.xaml` y robot publicado en Orchestrator |
+| Hacienda sandbox | Adaptador `HaciendaDelivery` sobre el SDK, sandbox por defecto y doble opt-in para producción | Certificado `.p12`, credenciales de la pyme y una corrida contra el sandbox real |
+| Power Automate Desktop | Puente, URL `ms-powerautomate:` y correlación del resultado | Importar el flujo en PAD (Windows) y escribir en una copia del libro |
+| PostgreSQL | Stores de documentos y aprobaciones, migraciones `001`/`002` | Una base configurada en runtime y el test de integración con `DATABASE_URL` |
+| Facturas reales | Estructura de evaluación y etiquetado | Casos reales en `evals/wires/cases/`: hoy está vacío porque es gitignored |
+
+Las pruebas externas se limitan a PostgreSQL de prueba y HTTP local. El
+[set real](evals/wires/README.md) está vacío: no se presentan datos sintéticos
+como reales.
 
 ## Arranque
 
