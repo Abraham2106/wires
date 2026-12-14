@@ -7,9 +7,12 @@ import {
   getObservedHolidaysForYear,
 } from "../src/deadline.js";
 
-/** Fecha local a medianoche; `month` es 1-based para legibilidad. */
+/**
+ * Medianoche de Costa Rica (UTC-6) para un día civil; `month` es 1-based.
+ * Se construye en UTC para que la prueba dé igual en cualquier zona horaria.
+ */
 function d(year: number, month: number, day: number): Date {
-  return new Date(year, month - 1, day);
+  return new Date(Date.UTC(year, month - 1, day, 6));
 }
 
 describe("addBusinessDays", () => {
@@ -42,8 +45,9 @@ describe("addBusinessDays", () => {
     );
   });
 
-  it("ignora la hora y devuelve medianoche local", () => {
-    expect(addBusinessDays(new Date(2025, 2, 14, 18, 45), 1)).toEqual(
+  it("ignora la hora y devuelve medianoche de Costa Rica", () => {
+    // 14 mar 2025, 18:45 hora de Costa Rica = 15 mar 2025, 00:45 UTC.
+    expect(addBusinessDays(new Date(Date.UTC(2025, 2, 15, 0, 45)), 1)).toEqual(
       d(2025, 3, 17),
     );
   });

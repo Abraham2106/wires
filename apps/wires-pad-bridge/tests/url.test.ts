@@ -48,6 +48,21 @@ describe("buildPadUrl", () => {
       "ERR_PAD_ARG_REQUIRED",
     );
   });
+
+  it("rechaza traversal y rutas UNC en resultFile", () => {
+    expect(() =>
+      buildPadUrl({
+        ...BASE_ARGS,
+        resultFile: "..\\..\\secreto.json",
+      }),
+    ).toThrow("ERR_PAD_ARG_INVALID");
+    expect(() =>
+      buildPadUrl({
+        ...BASE_ARGS,
+        resultFile: "\\\\servidor\\share\\x.json",
+      }),
+    ).toThrow("ERR_PAD_ARG_INVALID");
+  });
 });
 
 describe("assertPadLaunchAllowed", () => {

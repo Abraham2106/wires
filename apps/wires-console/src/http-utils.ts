@@ -88,6 +88,30 @@ export function assertLoopbackRequest(req: IncomingMessage, port: number): void 
   }
 }
 
+/**
+ * CSRF: un POST que muta estado debe ser JSON. Un formulario cross-site no
+ * puede mandar `application/json` sin preflight, así que esto cierra el caso
+ * `text/plain`/`form-urlencoded`. El robot de UiPath manda JSON sin Origin.
+ */
+export function assertJsonPost(req: IncomingMessage): void {
+  const contentType = req.headers["content-type"] ?? "";
+  if (!contentType.toLowerCase().startsWith("application/json")) {
+    throw new HttpError(
+      415,
+      "ERR_CONTENT_TYPE",
+      "los POST que mutan estado exigen application/json",
+    );
+  }
+  const secFetchSite = req.headers["sec-fetch-site"];
+  if (
+    secFetchSite !== undefined &&
+    secFetchSite !== "same-origin" &&
+    secFetchSite !== "none"
+  ) {
+    throw new HttpError(403, "ERR_CROSS_SITE", "petición cross-site rechazada");
+  }
+}
+
 export function asRecord(value: unknown): Record<string, unknown> {
   return typeof value === "object" && value !== null
     ? (value as Record<string, unknown>)

@@ -1,4 +1,5 @@
-import type { OfflineRuntime } from "@wires/wires-core";
+import { redactAuditText } from "@wires/core";
+import { rebuildFiscalContent, type OfflineRuntime } from "@wires/wires-core";
 import {
   asRecord,
   HttpError,
@@ -27,6 +28,8 @@ export interface DocumentDto {
     readonly contentHash: string;
     readonly version: number;
     readonly aprobada: boolean;
+    readonly mensajeReceptorXml: string | null;
+    readonly filaLibro: Record<string, unknown> | null;
   } | null;
 }
 
@@ -75,6 +78,8 @@ export function createConsoleApi(runtime: OfflineRuntime) {
               contentHash: proposal.contentHash,
               version: proposal.version,
               aprobada,
+              mensajeReceptorXml: proposal.mensajeReceptorXml,
+              filaLibro: proposal.filaLibro,
             },
     };
   }
@@ -132,7 +137,7 @@ export function createConsoleApi(runtime: OfflineRuntime) {
             proposalId,
             approvalId: approval.id,
             contentHash: approval.contentHash,
-            justificacion,
+            justificacion: redactAuditText(justificacion),
           },
           creadoEn: runtime.ports.clock.now().toISOString(),
         });
@@ -153,15 +158,34 @@ export function createConsoleApi(runtime: OfflineRuntime) {
       ) {
         throw new HttpError(400, "ERR_ACTION_INVALID", "acción inválida");
       }
+      const current = await runtime.approvalStore.getProposal(proposalId);
+      if (current === null) {
+        throw new HttpError(404, "ERR_PROPOSAL_NOT_FOUND", "propuesta inexistente");
+      }
+      const cuentaContable = optionalString(body, "cuentaContable");
+      const motivo = optionalString(body, "motivo");
+      const nextAction =
+        action === undefined ? current.action : (action as "ACCEPT" | "PARTIAL" | "REJECT");
+      const nextCuenta = cuentaContable ?? current.cuentaContable;
+      const fiscalChanged =
+        nextAction !== current.action || nextCuenta !== current.cuentaContable;
+      const document = await runtime.getDocument(current.documentId);
+      const fiscalPatch =
+        fiscalChanged && document?.invoice !== null && document?.invoice !== undefined
+          ? rebuildFiscalContent(
+              document.invoice,
+              nextAction,
+              nextCuenta,
+              runtime.numeroConsecutivoReceptor,
+              motivo ?? current.motivo,
+            )
+          : {};
       try {
         const edited = await runtime.gate.editProposal(proposalId, {
           ...(action === undefined ? {} : { action }),
-          ...(optionalString(body, "cuentaContable") === undefined
-            ? {}
-            : { cuentaContable: optionalString(body, "cuentaContable") }),
-          ...(optionalString(body, "motivo") === undefined
-            ? {}
-            : { motivo: optionalString(body, "motivo") }),
+          ...(cuentaContable === undefined ? {} : { cuentaContable }),
+          ...(motivo === undefined ? {} : { motivo }),
+          ...fiscalPatch,
         });
         await runtime.ports.audit.append({
           tenantId: runtime.tenantId,

@@ -22,12 +22,28 @@ const PAD_URL_PREFIX = "ms-powerautomate:/console/flow/run";
  *
  * @throws Error("ERR_PAD_ARG_REQUIRED") si algún argumento está vacío.
  */
+/**
+ * Rechaza rutas UNC y segmentos `..`: encodeURIComponent no neutraliza el
+ * traversal, así que se valida antes de armar la URL.
+ */
+export function assertSafeResultFile(resultFile: string): void {
+  const normalized = resultFile.replace(/\//g, "\\");
+  if (normalized.startsWith("\\\\")) {
+    throw new Error("ERR_PAD_ARG_INVALID: resultFile UNC");
+  }
+  if (normalized.split("\\").some((segment) => segment === "..")) {
+    throw new Error("ERR_PAD_ARG_INVALID: resultFile traversal");
+  }
+}
+
 export function buildPadUrl(args: PadLaunchArgs): string {
   const entries: ReadonlyArray<readonly [keyof PadLaunchArgs, string]> = [
     ["flowId", args.flowId],
     ["proposalId", args.proposalId],
     ["resultFile", args.resultFile],
   ];
+
+  assertSafeResultFile(args.resultFile);
 
   const query = entries
     .map(([key, value]) => {

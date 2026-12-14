@@ -1,1999 +1,1254 @@
 <!doctype html>
 <html lang="es-CR">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Consola de aprobación humana de facturas electrónicas de Costa Rica.">
-  <title>wires · Consola de aprobación</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230c4a32'/%3E%3Cpath d='M7 21c4-9 6-9 9 0s5 9 9 0' stroke='%23fff' stroke-width='2.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
-  <style>
-    /* ---------- Tokens ---------- */
-    :root {
-      color-scheme: light;
-      --bg: #f2f0e9;
-      --surface: #ffffff;
-      --surface-2: #faf9f5;
-      --ink: #1b241f;
-      --muted: #56615a;
-      --line: #d7d3c7;
-      --line-strong: #8a8375;
-      --brand: #0c5b3c;
-      --brand-strong: #08452d;
-      --brand-tint: #e7f1eb;
-      --ok: #0d6538;
-      --ok-bg: #e6f4ec;
-      --ok-line: #b7dcc6;
-      --bad: #9e1c1c;
-      --bad-bg: #fbeaea;
-      --bad-line: #e8bdbd;
-      --warn: #7a4400;
-      --warn-bg: #fff2d9;
-      --warn-line: #ecd096;
-      --info: #1c4f8a;
-      --info-bg: #e9f1fa;
-      --info-line: #c3d7ec;
-      --focus: #0b57d0;
-      --focus-on-dark: #ffd166;
-      --shadow: 0 1px 2px rgba(27, 36, 31, .05), 0 10px 28px rgba(27, 36, 31, .06);
-      --radius: 14px;
-      --radius-sm: 9px;
-      --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-      --mono: ui-monospace, SFMono-Regular, "Cascadia Mono", Menlo, Consolas, "Liberation Mono", monospace;
-    }
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>wires · compuerta de facturas</title>
+<style>
+  :root {
+    /* colormason 1.0.0 · brand #8a3b2e · complementary · WCAG AA (light) */
+    --bg-canvas: #f0eeee;
+    --bg-surface: #f8f7f7;
+    --bg-surface-raised: #f8f7f7;
+    --bg-muted: #e0dedd;
+    --bg-brand: #95473a;
+    --bg-brand-hover: #723025;
+    --bg-brand-active: #4e1d15;
+    --bg-accent: #006e7d;
+    --bg-success: #177538;
+    --bg-success-subtle: #ddf7e1;
+    --bg-warning: #a89833;
+    --bg-warning-subtle: #f4f0d3;
+    --bg-error: #ab2d23;
+    --bg-error-subtle: #ffe9e5;
+    --bg-info-subtle: #e0f2ff;
+    --text-primary: #312e2d;
+    --text-secondary: #4a4646;
+    --text-tertiary: #65605f;
+    --text-disabled: #b6b1b1;
+    --text-link: #95473a;
+    --text-on-brand: #fff5f3;
+    --text-success: #177538;
+    --text-error: #ab2d23;
+    --text-warning: #6f6200;
+    --text-info: #00689b;
+    --border-subtle: #e0dedd;
+    --border-default: #cecac9;
+    --border-strong: #b6b1b1;
+    --border-active: #b46152;
+    --border-error: #ea6959;
+    --ring-focus: #d07d6e;
 
-    * { box-sizing: border-box; }
-    html { -webkit-text-size-adjust: 100%; }
-    body {
-      margin: 0;
-      background: var(--bg);
-      color: var(--ink);
-      font-family: var(--font);
-      font-size: 16px;
-      line-height: 1.5;
-      min-height: 100vh;
-    }
-    [hidden] { display: none !important; }
+    --font-ui: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    --font-mono: "Cascadia Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
 
-    :focus-visible {
-      outline: 3px solid var(--focus);
-      outline-offset: 2px;
-    }
-    .app-header :focus-visible { outline-color: var(--focus-on-dark); }
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --radius: 2px;
+  }
 
-    .sr-only {
-      position: absolute;
-      width: 1px; height: 1px;
-      padding: 0; margin: -1px;
-      overflow: hidden;
-      clip: rect(0, 0, 0, 0);
-      white-space: nowrap;
-      border: 0;
-    }
+  * { box-sizing: border-box; }
 
-    .skip-link {
-      position: absolute;
-      left: 12px;
-      top: -80px;
-      z-index: 100;
-      padding: 10px 14px;
-      background: var(--surface);
-      color: var(--ink);
-      border: 2px solid var(--brand);
-      border-radius: 8px;
-      font-weight: 700;
-      text-decoration: none;
-    }
-    .skip-link:focus { top: 12px; }
+  html, body { margin: 0; padding: 0; }
 
-    /* ---------- Header ---------- */
-    .app-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      flex-wrap: wrap;
-      padding: 16px clamp(16px, 4vw, 40px);
-      background: #0c4a32;
-      color: #ffffff;
-      border-bottom: 1px solid #083a27;
-    }
-    .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
-    .brand-mark {
-      display: inline-grid;
-      place-items: center;
-      width: 42px; height: 42px;
-      border-radius: 11px;
-      background: rgba(255, 255, 255, .09);
-      border: 1px solid rgba(255, 255, 255, .18);
-      color: #ffffff;
-      flex: none;
-    }
-    .brand-name {
-      margin: 0;
-      font-size: 1.32rem;
-      font-weight: 800;
-      letter-spacing: -.03em;
-      line-height: 1;
-    }
-    .brand-sub {
-      margin: 4px 0 0;
-      font-size: .8rem;
-      color: rgba(255, 255, 255, .86);
-    }
-    .header-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  body {
+    background: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: var(--font-ui);
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
 
-    /* ---------- Layout ---------- */
-    .layout {
-      display: grid;
-      grid-template-columns: minmax(300px, 400px) minmax(0, 1fr);
-      gap: 20px;
-      align-items: start;
-      max-width: 1440px;
-      margin: 0 auto;
-      padding: 24px clamp(16px, 4vw, 40px) 32px;
-    }
-    @media (max-width: 900px) {
-      .layout { grid-template-columns: 1fr; }
-    }
+  button, input, select, textarea { font: inherit; color: inherit; }
 
-    .inbox, .detail {
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: var(--radius);
-      box-shadow: var(--shadow);
-    }
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
 
-    /* ---------- Inbox ---------- */
-    .inbox {
-      position: sticky;
-      top: 20px;
-      display: flex;
-      flex-direction: column;
-      max-height: calc(100vh - 40px);
-      overflow: hidden;
-    }
-    @media (max-width: 900px) {
-      .inbox { position: static; max-height: none; }
-    }
-    .inbox-head {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 15px 18px;
-      border-bottom: 1px solid var(--line);
-      background: var(--surface);
-      flex: none;
-    }
-    .inbox-head h2 {
-      margin: 0;
-      font-size: 1.05rem;
-      letter-spacing: -.01em;
-    }
-    .inbox-count {
-      color: var(--muted);
-      font-size: .8rem;
-      font-weight: 600;
-      text-align: right;
-    }
-    .inbox-body {
-      overflow: auto;
-      padding: 12px;
-      min-height: 120px;
-    }
+  :focus-visible {
+    outline: 2px solid var(--ring-focus);
+    outline-offset: 2px;
+  }
 
-    .inbox-group + .inbox-group { margin-top: 18px; }
-    .group-title {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin: 4px 6px 8px;
-      font-size: .74rem;
-      font-weight: 800;
-      letter-spacing: .08em;
-      text-transform: uppercase;
-      color: var(--muted);
-    }
-    .group-count {
-      display: inline-grid;
-      place-items: center;
-      min-width: 22px;
-      height: 20px;
-      padding: 0 6px;
-      border-radius: 999px;
-      background: #ece9e0;
-      color: #3f4842;
-      font-size: .72rem;
-      letter-spacing: 0;
-    }
+  .app {
+    display: grid;
+    grid-template-columns: minmax(264px, 320px) minmax(0, 1fr);
+    min-height: 100vh;
+  }
 
-    .doc-list {
-      list-style: none;
-      margin: 0;
-      padding: 0;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .doc-item {
-      width: 100%;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      padding: 12px 13px;
-      text-align: left;
-      font: inherit;
-      color: inherit;
-      background: var(--surface-2);
-      border: 1px solid var(--line);
-      border-left: 4px solid transparent;
-      border-radius: var(--radius-sm);
-      cursor: pointer;
-      transition: background-color .15s ease, border-color .15s ease;
-    }
-    .doc-item:hover { background: #ffffff; border-color: var(--line-strong); }
-    .doc-item.is-urgent { background: #fffaf0; border-left-color: #c47a00; }
-    .doc-item.is-critical { background: #fff6f5; border-left-color: var(--bad); }
-    .doc-item.is-selected {
-      background: var(--brand-tint);
-      border-color: var(--brand);
-      box-shadow: inset 0 0 0 1px var(--brand);
-    }
-    .doc-item.is-urgent.is-selected { border-left-color: #c47a00; }
-    .doc-item.is-critical.is-selected { border-left-color: var(--bad); }
+  /* ── Rail ─────────────────────────────────────────────── */
+  .rail {
+    background: var(--bg-surface);
+    border-right: 1px solid var(--border-subtle);
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    position: sticky;
+    top: 0;
+  }
 
-    .doc-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-      min-width: 0;
-    }
-    .doc-row-top { justify-content: space-between; align-items: baseline; }
-    .doc-emisor {
-      flex: 1 1 120px;
-      min-width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      font-weight: 650;
-      font-size: .97rem;
-    }
-    .doc-total {
-      font-weight: 700;
-      font-variant-numeric: tabular-nums;
-      white-space: nowrap;
-      font-size: .92rem;
-    }
-    .doc-fecha { color: var(--muted); font-size: .82rem; }
+  .rail-head {
+    padding: 24px 20px 18px;
+    border-bottom: 1px solid var(--border-subtle);
+  }
 
-    /* ---------- Chips and plazo ---------- */
-    .chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      padding: 2px 8px;
-      border: 1px solid transparent;
-      border-radius: 999px;
-      font-size: .74rem;
-      font-weight: 700;
-      line-height: 1.55;
-      white-space: nowrap;
-    }
-    .chip-neutral { background: #eef0ed; color: #3c4640; border-color: #dde1dc; }
-    .chip-ok { background: var(--ok-bg); color: var(--ok); border-color: var(--ok-line); }
-    .chip-bad { background: var(--bad-bg); color: var(--bad); border-color: var(--bad-line); }
-    .chip-warn { background: var(--warn-bg); color: var(--warn); border-color: var(--warn-line); }
-    .chip-muted { background: transparent; color: var(--muted); border-color: var(--line); }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    color: var(--text-primary);
+    text-decoration: none;
+  }
 
-    .plazo {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-size: .76rem;
-      font-weight: 700;
-      white-space: nowrap;
-      background: #eef0ed;
-      color: #3c4640;
-    }
-    .plazo-urgent { background: var(--warn-bg); color: var(--warn); }
-    .plazo-today, .plazo-overdue { background: var(--bad-bg); color: var(--bad); }
-    .plazo-icon {
-      display: inline-grid;
-      place-items: center;
-      width: 14px; height: 14px;
-      border: 1.5px solid currentColor;
-      border-radius: 50%;
-      font-size: 9px;
-      font-weight: 800;
-      line-height: 1;
-    }
+  .brand svg { display: block; color: var(--bg-brand); }
 
-    /* ---------- Detail ---------- */
-    .detail { min-height: 540px; }
-    .detail-body { padding: clamp(18px, 3vw, 28px); }
+  .brand-name {
+    font-family: var(--font-display);
+    font-size: 27px;
+    line-height: 1;
+    letter-spacing: -0.015em;
+  }
 
-    .detail-empty {
-      display: grid;
-      place-items: center;
-      align-content: center;
-      gap: 10px;
-      min-height: 460px;
-      text-align: center;
-      color: var(--muted);
-    }
-    .detail-empty-text { margin: 0; max-width: 42ch; }
-    .detail-empty-mark {
-      margin: 0;
-      font-size: 2rem;
-      line-height: 1;
-      color: var(--line-strong);
-    }
+  .rail-body {
+    flex: 1;
+    overflow-y: auto;
+    padding-top: 18px;
+  }
 
-    .detail-head {
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-      padding-bottom: 20px;
-      border-bottom: 1px solid var(--line);
-    }
-    .detail-title-row {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 16px;
-      flex-wrap: wrap;
-    }
-    .eyebrow {
-      margin: 0 0 4px;
-      font-size: .72rem;
-      font-weight: 800;
-      letter-spacing: .1em;
-      text-transform: uppercase;
-      color: var(--muted);
-    }
-    .detail-title {
-      margin: 0;
-      font-size: clamp(1.35rem, 2.5vw, 1.7rem);
-      line-height: 1.2;
-      letter-spacing: -.02em;
-      overflow-wrap: anywhere;
-    }
-    .chips { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-    .clave-line {
-      display: flex;
-      align-items: baseline;
-      gap: 8px;
-      flex-wrap: wrap;
-      margin: 0;
-    }
-    .label-inline {
-      font-size: .72rem;
-      font-weight: 800;
-      letter-spacing: .08em;
-      text-transform: uppercase;
-      color: var(--muted);
-    }
-    .clave {
-      padding: 3px 7px;
-      background: var(--surface-2);
-      border: 1px solid var(--line);
-      border-radius: 6px;
-      font-family: var(--mono);
-      font-size: .8rem;
-      overflow-wrap: anywhere;
-    }
-    .meta-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-      gap: 12px 20px;
-      margin: 0;
-    }
-    .meta-item { min-width: 0; }
-    .meta-item dt {
-      margin-bottom: 2px;
-      font-size: .72rem;
-      font-weight: 800;
-      letter-spacing: .07em;
-      text-transform: uppercase;
-      color: var(--muted);
-    }
-    .meta-item dd { margin: 0; overflow-wrap: anywhere; }
-    .meta-total {
-      font-size: 1.3rem;
-      font-weight: 750;
-      letter-spacing: -.01em;
-      font-variant-numeric: tabular-nums;
-    }
+  .queue { display: flex; flex-direction: column; }
 
-    .panel-section {
-      padding: 20px 0;
-      border-bottom: 1px solid var(--line);
-    }
-    .panel-section:last-child { border-bottom: 0; padding-bottom: 0; }
-    .section-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap;
-      margin-bottom: 12px;
-    }
-    .section-head h3 {
-      margin: 0;
-      font-size: 1.02rem;
-      letter-spacing: -.01em;
-    }
-    .section-note { color: var(--muted); font-size: .8rem; }
-    .muted { color: var(--muted); }
+  .case {
+    display: block;
+    width: 100%;
+    text-align: left;
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid var(--border-subtle);
+    border-left: 2px solid transparent;
+    padding: 13px 18px 13px 20px;
+    cursor: pointer;
+    transition: background-color 160ms var(--ease-out);
+  }
 
-    /* ---------- Rules ---------- */
-    .rule-list {
-      list-style: none;
-      margin: 0;
-      padding: 0;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .rule {
-      padding: 9px 12px 10px;
-      border: 1px solid var(--line);
-      border-left: 4px solid var(--line-strong);
-      border-radius: 8px;
-      background: var(--surface-2);
-    }
-    .rule-ok { border-left-color: var(--ok); }
-    .rule-bad { border-left-color: var(--bad); background: #fffafa; }
-    .rule-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-    .rule-id { font-family: var(--mono); font-size: .86rem; font-weight: 800; }
-    .rule-state {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      font-size: .76rem;
-      font-weight: 800;
-    }
-    .rule-ok .rule-state { color: var(--ok); }
-    .rule-bad .rule-state { color: var(--bad); }
-    .rule-name { margin: 4px 0 0; font-size: .86rem; font-weight: 650; overflow-wrap: anywhere; }
-    .rule-detail { margin: 2px 0 0; color: var(--muted); font-size: .87rem; overflow-wrap: anywhere; }
+  .case:hover { background: var(--bg-muted); }
+  .case[aria-current="true"] {
+    background: var(--bg-muted);
+    border-left-color: var(--bg-brand);
+  }
 
-    /* ---------- Proposal ---------- */
-    .prop-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 12px 20px;
-      margin: 0;
-    }
-    .agent-note {
-      margin: 14px 0 0;
-      padding: 12px 14px;
-      background: var(--info-bg);
-      border-left: 4px solid var(--info);
-      border-radius: 0 8px 8px 0;
-      color: #16324f;
-    }
-    .agent-note-title {
-      margin: 0 0 4px;
-      font-size: .72rem;
-      font-weight: 800;
-      letter-spacing: .08em;
-      text-transform: uppercase;
-      color: var(--info);
-    }
-    .agent-note p:last-child { margin: 0; overflow-wrap: anywhere; }
+  .case-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+  }
 
-    .hash-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-      margin-top: 14px;
-      padding-top: 12px;
-      border-top: 1px dashed var(--line);
-    }
-    .hash-label {
-      font-size: .72rem;
-      font-weight: 800;
-      letter-spacing: .07em;
-      text-transform: uppercase;
-      color: var(--muted);
-      flex-basis: 100%;
-    }
-    .hash {
-      flex: 1 1 260px;
-      padding: 4px 7px;
-      background: var(--surface-2);
-      border: 1px solid var(--line);
-      border-radius: 6px;
-      font-family: var(--mono);
-      font-size: .77rem;
-      overflow-wrap: anywhere;
-    }
+  .case-name {
+    font-size: 13.5px;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 
-    /* ---------- Forms ---------- */
-    .field {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      margin-bottom: 14px;
-    }
-    .field label { font-size: .9rem; font-weight: 650; }
-    .req { color: var(--bad); }
-    .field-hint { margin: 0; color: var(--muted); font-size: .79rem; }
-    .field-error { margin: 0; color: var(--bad); font-size: .82rem; font-weight: 700; }
+  .case-total {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-secondary);
+    white-space: nowrap;
+  }
 
-    input[type="text"], textarea, select {
-      width: 100%;
-      padding: 10px 12px;
-      font: inherit;
-      color: inherit;
-      background: #ffffff;
-      border: 1px solid var(--line-strong);
-      border-radius: 8px;
-    }
-    textarea { resize: vertical; min-height: 92px; }
-    input[type="text"]:focus-visible, textarea:focus-visible, select:focus-visible {
-      outline: 3px solid var(--focus);
-      outline-offset: 1px;
-      border-color: var(--focus);
-    }
-    [aria-invalid="true"] { border-color: var(--bad); background: #fffafa; }
+  .case-bottom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 4px;
+    font-size: 11.5px;
+    color: var(--text-tertiary);
+  }
 
-    .decision-hint { margin-bottom: 14px; }
-    .decision-actions {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-    .decision-actions .btn-danger { margin-left: auto; }
-    @media (max-width: 520px) {
-      .decision-actions .btn-danger { margin-left: 0; }
-    }
-    .busy-label {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      color: var(--muted);
-      font-size: .84rem;
-    }
-    .approval-note {
-      margin: 0 0 14px;
-      padding: 8px 11px;
-      border-radius: 8px;
-      background: var(--ok-bg);
-      border: 1px solid var(--ok-line);
-      color: #0a4f2b;
-      font-size: .84rem;
-    }
-    .edit-warning {
-      margin: 0 0 14px;
-      padding: 8px 11px;
-      border-radius: 8px;
-      background: var(--warn-bg);
-      border: 1px solid var(--warn-line);
-      color: var(--warn);
-      font-size: .84rem;
-    }
+  .case-state { display: inline-flex; align-items: center; gap: 6px; }
 
-    /* ---------- Buttons ---------- */
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      min-height: 44px;
-      padding: 9px 16px;
-      font: inherit;
-      font-size: .92rem;
-      font-weight: 650;
-      color: var(--ink);
-      background: #ffffff;
-      border: 1px solid var(--line-strong);
-      border-radius: 9px;
-      cursor: pointer;
-      text-decoration: none;
-      transition: background-color .15s ease, border-color .15s ease, color .15s ease;
-    }
-    .btn:disabled { opacity: .55; cursor: not-allowed; }
-    .btn-primary { background: var(--brand); border-color: var(--brand); color: #ffffff; }
-    .btn-primary:hover:not(:disabled) { background: var(--brand-strong); border-color: var(--brand-strong); }
-    .btn-secondary:hover:not(:disabled) { background: var(--surface-2); border-color: var(--ink); }
-    .btn-danger { background: #ffffff; border-color: #cf9c9c; color: var(--bad); }
-    .btn-danger:hover:not(:disabled) { background: var(--bad-bg); border-color: var(--bad); }
-    .btn-ghost {
-      min-height: 34px;
-      padding: 4px 8px;
-      background: transparent;
-      border-color: transparent;
-      color: var(--brand);
-      font-size: .8rem;
-    }
-    .btn-ghost:hover:not(:disabled) { background: var(--brand-tint); }
-    .btn-small { min-height: 34px; padding: 4px 10px; font-size: .8rem; }
-    .btn-on-dark {
-      background: transparent;
-      border-color: rgba(255, 255, 255, .5);
-      color: #ffffff;
-    }
-    .btn-on-dark:hover:not(:disabled) { background: rgba(255, 255, 255, .1); border-color: #ffffff; }
+  .dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--border-strong);
+    flex: none;
+  }
+  .dot.ok { background: var(--bg-success); }
+  .dot.warn { background: var(--bg-warning); }
+  .dot.bad { background: var(--bg-error); }
 
-    /* ---------- Banners, alerts, states ---------- */
-    .banner {
-      display: flex;
-      align-items: flex-start;
-      gap: 10px;
-      margin: 18px 0 0;
-      padding: 11px 13px;
-      border: 1px solid;
-      border-radius: 9px;
-    }
-    .banner-success { background: var(--ok-bg); border-color: var(--ok-line); color: #0a4f2b; }
-    .banner-error { background: var(--bad-bg); border-color: var(--bad-line); color: #7f1616; }
-    .banner-info { background: var(--info-bg); border-color: var(--info-line); color: #173a5e; }
-    .banner-icon { font-weight: 800; line-height: 1.4; }
-    .banner-text { margin: 0; flex: 1; overflow-wrap: anywhere; }
-    .banner-close {
-      flex: none;
-      width: 30px; height: 30px;
-      display: inline-grid;
-      place-items: center;
-      font: inherit;
-      font-size: 1.1rem;
-      line-height: 1;
-      color: inherit;
-      background: transparent;
-      border: 0;
-      border-radius: 6px;
-      cursor: pointer;
-    }
-    .banner-close:hover { background: rgba(0, 0, 0, .07); }
+  .case-days.urgent { color: var(--text-warning); font-weight: 600; }
 
-    .form-alert {
-      margin: 12px 0 0;
-      padding: 10px 12px;
-      background: var(--bad-bg);
-      border: 1px solid var(--bad-line);
-      border-radius: 8px;
-      color: #7f1616;
-      font-size: .87rem;
-      font-weight: 650;
-      overflow-wrap: anywhere;
-    }
-    .form-alert.is-info {
-      background: var(--info-bg);
-      border-color: var(--info-line);
-      color: #173a5e;
-    }
+  .rail-foot {
+    border-top: 1px solid var(--border-subtle);
+    padding: 14px 20px 18px;
+  }
 
-    .state-box {
-      padding: 24px 18px;
-      text-align: center;
-      background: var(--surface-2);
-      border: 1px dashed var(--line-strong);
-      border-radius: 10px;
-    }
-    .state-title { margin: 0 0 4px; font-weight: 750; }
-    .state-text { margin: 0 0 14px; color: var(--muted); font-size: .88rem; }
-    .state-error {
-      background: var(--bad-bg);
-      border: 1px solid var(--bad-line);
-      border-style: solid;
-      margin-bottom: 12px;
-    }
-    .state-error .state-title { color: #7f1616; }
-    .state-error .state-text { color: #6d2a2a; }
+  .rail-note {
+    margin: 0 0 8px;
+    font-size: 11px;
+    color: var(--text-tertiary);
+    line-height: 1.45;
+  }
 
-    /* ---------- Loading ---------- */
-    .inbox-loading { display: flex; flex-direction: column; gap: 8px; }
-    .loading-line {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      color: var(--muted);
-      font-size: .86rem;
-      font-weight: 600;
-      padding: 4px 6px;
-    }
-    .spinner {
-      display: inline-block;
-      width: 15px; height: 15px;
-      border: 2px solid rgba(0, 0, 0, .16);
-      border-top-color: currentColor;
-      border-radius: 50%;
-      animation: spin .7s linear infinite;
-    }
-    .skeleton {
-      height: 74px;
-      border-radius: 9px;
-      background: linear-gradient(90deg, #eceae3 25%, #f7f5f0 37%, #eceae3 63%);
-      background-size: 400% 100%;
-      animation: shimmer 1.4s ease infinite;
-    }
-    @keyframes spin { to { transform: rotate(360deg); } }
-    @keyframes shimmer {
-      0% { background-position: 100% 0; }
-      100% { background-position: 0 0; }
-    }
+  .linkish {
+    background: none;
+    border: 0;
+    padding: 0;
+    color: var(--text-link);
+    font-size: 12px;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
 
-    /* ---------- Footer ---------- */
-    .app-footer {
-      max-width: 1440px;
-      margin: 0 auto;
-      padding: 0 clamp(16px, 4vw, 40px) 28px;
-      color: var(--muted);
-      font-size: .79rem;
-    }
-    .app-footer p { margin: 0; }
+  .audit-line {
+    margin: 6px 0 0;
+    font-size: 11px;
+    color: var(--text-tertiary);
+    min-height: 1.45em;
+  }
 
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after {
-        animation-duration: .01ms !important;
-        animation-iteration-count: 1 !important;
-        transition-duration: .01ms !important;
-        scroll-behavior: auto !important;
-      }
-    }
+  /* ── Dossier ──────────────────────────────────────────── */
+  .dossier {
+    padding: 34px clamp(22px, 5vw, 60px) 72px;
+    max-width: 920px;
+    min-width: 0;
+  }
 
-    @media (forced-colors: active) {
-      .doc-item.is-selected { outline: 2px solid Highlight; }
-      .chip, .plazo { border: 1px solid; }
+  .doc-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 18px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .doc-clave {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 1.6;
+    color: var(--text-tertiary);
+    word-break: break-all;
+    max-width: 52ch;
+  }
+
+  .doc-clave b {
+    color: var(--text-secondary);
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    font-family: var(--font-ui);
+    font-size: 9.5px;
+    display: block;
+    margin-bottom: 2px;
+  }
+
+  .stamp {
+    flex: none;
+    font-size: 10px;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+    padding: 4px 9px 3px;
+    border: 1px solid currentColor;
+    border-radius: 1px;
+    transform: rotate(-1.2deg);
+    color: var(--text-secondary);
+    white-space: nowrap;
+  }
+  .stamp.review { color: var(--text-info); }
+  .stamp.exception { color: var(--text-warning); }
+  .stamp.approved { color: var(--text-success); }
+  .stamp.rejected { color: var(--text-error); }
+
+  .doc-title {
+    font-family: var(--font-display);
+    font-size: clamp(26px, 3.4vw, 34px);
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    margin: 24px 0 4px;
+  }
+
+  .doc-total {
+    font-family: var(--font-display);
+    font-size: clamp(30px, 4vw, 40px);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+    margin: 0 0 18px;
+    color: var(--text-primary);
+  }
+
+  .facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 14px 22px;
+    margin: 0 0 8px;
+  }
+
+  .facts dt {
+    font-size: 9.5px;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+    color: var(--text-tertiary);
+    margin-bottom: 2px;
+  }
+
+  .facts dd {
+    margin: 0;
+    font-size: 13.5px;
+    color: var(--text-secondary);
+  }
+
+  /* Reglas */
+  .rules { margin: 0; padding: 0; list-style: none; }
+
+  .rule {
+    display: grid;
+    grid-template-columns: 30px minmax(0, 1fr) 64px;
+    align-items: baseline;
+    gap: 10px;
+    padding: 7px 0;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .rule:last-child { border-bottom: 0; }
+
+  .rule-id {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-tertiary);
+  }
+
+  .rule-detail {
+    font-size: 12.5px;
+    color: var(--text-secondary);
+    overflow-wrap: anywhere;
+  }
+
+  .rule-mark {
+    justify-self: end;
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-tertiary);
+  }
+  .rule-mark.fail { color: var(--text-error); font-weight: 600; }
+  .rule-mark.sys { color: var(--text-warning); font-weight: 600; }
+
+  .rule-dot {
+    justify-self: end;
+    width: 6px;
+    height: 6px;
+    margin-top: 6px;
+    border-radius: 50%;
+    background: var(--bg-success);
+  }
+
+  .rule-count {
+    margin-left: auto;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-tertiary);
+  }
+  .rule-count.bad { color: var(--text-error); }
+
+  /* Propuesta */
+  .proposal {
+    margin-top: 30px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius);
+    padding: 18px 20px 20px;
+  }
+
+  .proposal-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+
+  .chip {
+    font-size: 10.5px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 2px 7px;
+    border: 1px solid currentColor;
+    border-radius: 1px;
+    color: var(--text-secondary);
+  }
+  .chip.accept { color: var(--text-success); }
+  .chip.partial { color: var(--text-warning); }
+  .chip.reject { color: var(--text-error); }
+
+  .proposal-account {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    color: var(--text-secondary);
+  }
+
+  .proposal-motivo {
+    margin: 0 0 12px;
+    font-size: 13.5px;
+    color: var(--text-primary);
+  }
+
+  .agent-note {
+    margin: 0 0 14px;
+    padding: 2px 0 2px 12px;
+    border-left: 2px solid var(--border-active);
+    font-size: 13px;
+    color: var(--text-secondary);
+  }
+
+  .hash-line {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin: 0 0 6px;
+    font-size: 11px;
+    color: var(--text-tertiary);
+  }
+
+  .hash-line code {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--text-secondary);
+    overflow-wrap: anywhere;
+  }
+
+  .copy {
+    background: none;
+    border: 0;
+    padding: 0;
+    color: var(--text-link);
+    font-size: 11px;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  details {
+    border-top: 1px solid var(--border-subtle);
+    margin-top: 12px;
+    padding-top: 10px;
+  }
+
+  summary {
+    cursor: pointer;
+    font-size: 12px;
+    color: var(--text-secondary);
+    list-style: none;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  summary::-webkit-details-marker { display: none; }
+
+  summary::before {
+    content: "";
+    width: 5px; height: 5px;
+    border-right: 1px solid currentColor;
+    border-bottom: 1px solid currentColor;
+    transform: rotate(-45deg);
+    transition: transform 150ms var(--ease-out);
+    flex: none;
+    margin-top: -2px;
+  }
+
+  details[open] summary::before { transform: rotate(45deg); }
+
+  pre {
+    margin: 10px 0 0;
+    padding: 12px;
+    background: var(--bg-canvas);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius);
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    line-height: 1.55;
+    color: var(--text-secondary);
+    overflow-x: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .ledger {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 10px;
+    font-size: 12px;
+  }
+
+  .ledger th, .ledger td {
+    text-align: left;
+    padding: 5px 8px 5px 0;
+    border-bottom: 1px solid var(--border-subtle);
+    vertical-align: top;
+  }
+
+  .ledger th {
+    font-size: 9.5px;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--text-tertiary);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .ledger td {
+    color: var(--text-secondary);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    overflow-wrap: anywhere;
+  }
+
+  /* Compuerta */
+  .gate-form {
+    display: grid;
+    grid-template-columns: minmax(0, 200px) minmax(0, 1fr);
+    gap: 12px 16px;
+    align-items: start;
+  }
+
+  .field { display: grid; gap: 4px; }
+
+  .field.full { grid-column: 1 / -1; }
+
+  .field label {
+    font-size: 11.5px;
+    color: var(--text-tertiary);
+    font-weight: 500;
+  }
+
+  .field input, .field textarea, .field select {
+    width: 100%;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius);
+    padding: 7px 9px;
+    font-size: 13px;
+    color: var(--text-primary);
+    transition: border-color 160ms var(--ease-out);
+  }
+
+  .field input:hover, .field textarea:hover, .field select:hover {
+    border-color: var(--border-strong);
+  }
+
+  .field textarea { resize: vertical; min-height: 54px; }
+
+  .actions {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    border: 1px solid transparent;
+    border-radius: var(--radius);
+    padding: 7px 14px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    background: transparent;
+    transition: transform 160ms var(--ease-out), background-color 160ms var(--ease-out), border-color 160ms var(--ease-out);
+  }
+
+  .btn:active { transform: scale(0.98); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+  .btn.primary {
+    background: var(--bg-brand);
+    color: var(--text-on-brand);
+  }
+  .btn.primary:hover { background: var(--bg-brand-hover); }
+
+  .btn.quiet {
+    border-color: var(--border-default);
+    color: var(--text-error);
+  }
+  .btn.quiet:hover { background: var(--bg-error-subtle); border-color: var(--border-error); }
+
+  .btn.ghost {
+    border-color: var(--border-default);
+    color: var(--text-secondary);
+  }
+  .btn.ghost:hover { background: var(--bg-muted); }
+
+  .status {
+    grid-column: 1 / -1;
+    margin: 0;
+    min-height: 1.5em;
+    font-size: 12.5px;
+    color: var(--text-tertiary);
+  }
+  .status.ok { color: var(--text-success); }
+  .status.error { color: var(--text-error); }
+
+  .info-row {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .info {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    border: 1px solid var(--border-default);
+    border-radius: 50%;
+    background: transparent;
+    color: var(--text-tertiary);
+    font-family: var(--font-display);
+    font-size: 11px;
+    line-height: 1;
+    cursor: pointer;
+    transition: border-color 160ms var(--ease-out), color 160ms var(--ease-out);
+  }
+
+  .info:hover { border-color: var(--border-strong); color: var(--text-secondary); }
+
+  .help {
+    margin: 1px 0 0;
+    max-width: 62ch;
+    font-size: 11.5px;
+    color: var(--text-tertiary);
+  }
+
+  .edit-box { margin-top: 18px; }
+
+  .edit-form {
+    display: grid;
+    grid-template-columns: minmax(0, 150px) minmax(0, 180px) auto;
+    gap: 12px;
+    align-items: end;
+    margin-top: 12px;
+  }
+
+  .edit-form .actions { grid-column: auto; }
+
+  /* Estados */
+  .empty {
+    margin-top: 60px;
+    max-width: 44ch;
+    color: var(--text-secondary);
+  }
+
+  .empty h1 {
+    font-family: var(--font-display);
+    font-size: 28px;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin: 0 0 8px;
+  }
+
+  .empty p { margin: 0; font-size: 14px; }
+
+  .error-box {
+    margin-top: 40px;
+    border-left: 2px solid var(--border-error);
+    padding: 2px 0 2px 14px;
+    color: var(--text-error);
+    font-size: 14px;
+  }
+
+  .error-box p { margin: 0 0 6px; }
+
+  @media (max-width: 860px) {
+    .app { grid-template-columns: 1fr; }
+    .rail {
+      position: static;
+      height: auto;
+      border-right: 0;
+      border-bottom: 1px solid var(--border-subtle);
     }
-  </style>
+    .rail-body { overflow: visible; }
+    .queue {
+      flex-direction: row;
+      overflow-x: auto;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .case {
+      min-width: 230px;
+      border-bottom: 0;
+      border-right: 1px solid var(--border-subtle);
+    }
+    .dossier { padding-top: 24px; }
+    .gate-form { grid-template-columns: 1fr; }
+    .edit-form { grid-template-columns: 1fr; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+    }
+  }
+</style>
 </head>
 <body>
-  <a class="skip-link" href="#contenido">Saltar al contenido</a>
-
-  <header class="app-header">
-    <div class="brand">
-      <span class="brand-mark" aria-hidden="true">
-        <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
-          <path d="M4 20c4-9 6-9 10 0s6 9 10 0" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
-          <path d="M4 8c4 9 6 9 10 0s6-9 10 0" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" opacity=".45"/>
+<div class="app">
+  <aside class="rail">
+    <header class="rail-head">
+      <div class="brand">
+        <svg width="25" height="20" viewBox="0 0 25 20" fill="none" aria-hidden="true">
+          <path d="M1 10c3-7 5 7 8 0s5-7 8 0 4 0 6-1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+          <circle cx="1" cy="10" r="1.6" fill="currentColor"/>
+          <circle cx="23" cy="9" r="1.6" fill="currentColor"/>
         </svg>
-      </span>
-      <div>
-        <p class="brand-name">wires</p>
-        <p class="brand-sub">Consola de aprobación de facturas</p>
+        <span class="brand-name">wires</span>
       </div>
+    </header>
+
+    <div class="rail-body">
+      <nav class="queue" id="queue" aria-label="Bandeja" aria-busy="true"></nav>
     </div>
-    <div class="header-actions">
-      <button id="refresh-btn" class="btn btn-on-dark" type="button">Actualizar bandeja</button>
-    </div>
-  </header>
 
-  <main id="contenido" class="layout">
-    <section class="inbox" aria-labelledby="inbox-title">
-      <div class="inbox-head">
-        <h2 id="inbox-title">Bandeja</h2>
-        <span id="inbox-count" class="inbox-count" aria-live="polite"></span>
-      </div>
-      <div id="inbox-body" class="inbox-body" aria-busy="true">
-        <div class="inbox-loading">
-          <span class="loading-line"><span class="spinner" aria-hidden="true"></span>Cargando bandeja…</span>
-        </div>
-      </div>
-    </section>
+    <footer class="rail-foot">
+      <p class="rail-note">Datos sintéticos de demostración. Nada se envía a Hacienda desde acá.</p>
+      <button class="linkish" id="audit" type="button">Revisar bitácora</button>
+      <p class="audit-line" id="audit-line" aria-live="polite"></p>
+    </footer>
+  </aside>
 
-    <section id="detail" class="detail" aria-label="Detalle de la factura">
-      <div id="detail-body" class="detail-body">
-        <div class="detail-empty">
-          <p class="detail-empty-mark" aria-hidden="true">∿</p>
-          <p class="detail-empty-text">Cargando la bandeja…</p>
-        </div>
-      </div>
-    </section>
-  </main>
+  <main class="dossier" id="dossier"></main>
+</div>
 
-  <footer class="app-footer">
-    <p>wires · Compuerta de aprobación humana. Una aprobación vale solo para el hash de contenido que se aprobó.</p>
-  </footer>
+<noscript>
+  <p style="padding:24px">La consola necesita JavaScript habilitado.</p>
+</noscript>
 
-  <div id="sr-status" class="sr-only" role="status" aria-live="polite"></div>
+<script>
+"use strict";
 
-  <script>
-    (() => {
-      "use strict";
+const state = {
+  documents: [],
+  selectedId: null,
+  loading: true,
+  error: null,
+};
 
-      /* ---------- Constantes ---------- */
+const ESTADOS = {
+  RECIBIDO: "Recibida",
+  EN_REVISION: "En revisión",
+  EXCEPCION: "Excepción",
+  DUPLICADO: "Duplicada",
+  ARCHIVADO: "Archivada",
+  APROBADO: "Aprobada",
+  EJECUTADO: "Ejecutada",
+  ERROR: "Error",
+};
 
-      const API_DOCUMENTS = "/api/documents";
-      const decisionUrl = (id) => `/api/proposals/${encodeURIComponent(id)}/decision`;
-      const editUrl = (id) => `/api/proposals/${encodeURIComponent(id)}/edit`;
+const ACCIONES = {
+  ACCEPT: { label: "Aceptar", chip: "accept" },
+  PARTIAL: { label: "Aceptar parcial", chip: "partial" },
+  REJECT: { label: "Rechazar", chip: "reject" },
+};
 
-      const ACTION_LABELS = {
-        ACCEPT: "Aceptar",
-        PARTIAL: "Aceptar parcial",
-        REJECT: "Rechazar",
-      };
-      const ACTION_OPTIONS = [
-        { value: "ACCEPT", label: "Aceptar" },
-        { value: "PARTIAL", label: "Aceptar parcial" },
-        { value: "REJECT", label: "Rechazar" },
-      ];
-      const REFRESH_LABEL = "Actualizar bandeja";
+/* ── utilidades de formato ─────────────────────────────── */
 
-      const ERROR_HINTS = [
-        ["ERR_GATE_ACTOR_REQUIRED", "Falta el actor que decide."],
-        ["ERR_GATE_JUSTIFICATION_REQUIRED", "La justificación debe tener al menos 3 caracteres."],
-        ["ERR_GATE_PROPOSAL_NOT_FOUND", "La propuesta ya no existe. Actualice la bandeja."],
-      ];
+function money(value, moneda) {
+  if (typeof value !== "number" || Number.isNaN(value)) return "—";
+  try {
+    return new Intl.NumberFormat("es-CR", {
+      style: "currency",
+      currency: moneda || "CRC",
+      maximumFractionDigits: 2,
+    }).format(value);
+  } catch {
+    return String(value);
+  }
+}
 
-      /* ---------- Estado ---------- */
+function dateLabel(iso) {
+  if (!iso) return "—";
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "—";
+  return new Intl.DateTimeFormat("es-CR", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "America/Costa_Rica",
+  }).format(date);
+}
 
-      const state = {
-        documents: [],
-        selectedId: null,
-        loading: true,
-        loadError: null,
-        detailMessage: null,
-        lastActor: "",
-        editOpen: false,
-        busy: null,
-      };
+function daysLabel(days) {
+  if (days === null || days === undefined) return "sin plazo";
+  if (days < 0) return `vencida hace ${Math.abs(days)} ${Math.abs(days) === 1 ? "día hábil" : "días hábiles"}`;
+  if (days === 0) return "vence hoy";
+  if (days === 1) return "queda 1 día hábil";
+  return `quedan ${days} días hábiles`;
+}
 
-      /* ---------- Formateadores ---------- */
+function shortDays(days) {
+  if (days === null || days === undefined) return "sin plazo";
+  if (days < 0) return "vencida";
+  if (days === 0) return "hoy";
+  return `${days} d`;
+}
 
-      const moneyCache = new Map();
-      const dateFmt = new Intl.DateTimeFormat("es-CR", {
-        dateStyle: "medium",
-        timeZone: "America/Costa_Rica",
+function claveGroups(clave) {
+  if (!clave) return "sin clave";
+  return clave.replace(/(\d{10})(?=\d)/g, "$1 ");
+}
+
+/* ── constructor de DOM seguro ────────────────────────── */
+
+function el(tag, attrs = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [key, raw] of Object.entries(attrs)) {
+    if (raw === undefined || raw === null || raw === false) continue;
+    const value = String(raw);
+    if (/^on/i.test(key)) throw new Error(`atributo inseguro: ${key}`);
+    if (/^\s*javascript:/i.test(value)) throw new Error("valor inseguro");
+    if (key === "class") node.className = value;
+    else if (key === "text") node.textContent = value;
+    else if (key === "dataset") Object.assign(node.dataset, raw);
+    else node.setAttribute(key, value);
+  }
+  for (const child of children.flat()) {
+    if (child === null || child === undefined || child === false) continue;
+    node.append(child instanceof Node ? child : document.createTextNode(String(child)));
+  }
+  return node;
+}
+
+function clear(node) {
+  while (node.firstChild) node.removeChild(node.firstChild);
+}
+
+/* ── datos ─────────────────────────────────────────────── */
+
+async function request(url, options) {
+  const response = await fetch(url, options);
+  let body = {};
+  try { body = await response.json(); } catch { /* sin cuerpo */ }
+  if (!response.ok) {
+    const detail = body && (body.message || body.error);
+    throw new Error(detail ? `${detail}` : `Error ${response.status}`);
+  }
+  return body;
+}
+
+async function load() {
+  state.loading = true;
+  state.error = null;
+  render();
+  try {
+    const data = await request("/api/documents");
+    state.documents = Array.isArray(data.documents) ? data.documents : [];
+    if (!state.documents.some((doc) => doc.id === state.selectedId)) {
+      state.selectedId = state.documents[0] ? state.documents[0].id : null;
+    }
+  } catch (err) {
+    state.error = err instanceof Error ? err.message : String(err);
+  } finally {
+    state.loading = false;
+    render();
+  }
+}
+
+function selected() {
+  return state.documents.find((doc) => doc.id === state.selectedId) || null;
+}
+
+/* ── render ───────────────────────────────────────────── */
+
+function render() {
+  renderQueue();
+  renderDossier();
+}
+
+function renderQueue() {
+  const queue = document.getElementById("queue");
+  queue.setAttribute("aria-busy", state.loading ? "true" : "false");
+  clear(queue);
+
+  if (state.error) {
+    queue.append(el("p", { class: "rail-note", text: "No se pudo leer la bandeja." }));
+    return;
+  }
+  if (state.loading && state.documents.length === 0) {
+    queue.append(el("p", { class: "rail-note", text: "Cargando…" }));
+    return;
+  }
+  if (state.documents.length === 0) {
+    queue.append(el("p", { class: "rail-note", text: "Bandeja vacía." }));
+    return;
+  }
+
+  for (const doc of state.documents) {
+    const urgent = typeof doc.diasHabilesRestantes === "number" && doc.diasHabilesRestantes <= 2;
+    const propuesta = doc.propuesta;
+    let dotClass = "dot";
+    if (doc.estado === "EXCEPCION") dotClass = "dot warn";
+    else if (propuesta && propuesta.aprobada) dotClass = "dot ok";
+    else if (doc.estado === "ERROR") dotClass = "dot bad";
+
+    const button = el(
+      "button",
+      {
+        class: "case",
+        type: "button",
+        "aria-current": doc.id === state.selectedId ? "true" : "false",
+        dataset: { id: doc.id },
+      },
+      el("span", { class: "case-top" },
+        el("span", { class: "case-name", text: doc.emisor || "Emisor desconocido" }),
+        el("span", { class: "case-total", text: money(doc.total, doc.moneda) }),
+      ),
+      el("span", { class: "case-bottom" },
+        el("span", { class: "case-state" },
+          el("span", { class: dotClass, "aria-hidden": "true" }),
+          ESTADOS[doc.estado] || doc.estado,
+        ),
+        el("span", { class: urgent ? "case-days urgent" : "case-days", text: shortDays(doc.diasHabilesRestantes) }),
+      ),
+    );
+    button.addEventListener("click", () => {
+      state.selectedId = doc.id;
+      render();
+    });
+    queue.append(button);
+  }
+}
+
+function stampFor(doc) {
+  const propuesta = doc.propuesta;
+  if (propuesta && propuesta.aprobada) return el("span", { class: "stamp approved", text: "Aprobada" });
+  if (doc.estado === "EXCEPCION") return el("span", { class: "stamp exception", text: "Excepción" });
+  if (doc.estado === "ARCHIVADO") return el("span", { class: "stamp rejected", text: "Archivada" });
+  if (doc.estado === "DUPLICADO") return el("span", { class: "stamp rejected", text: "Duplicada" });
+  if (doc.estado === "ERROR") return el("span", { class: "stamp rejected", text: "Error de sistema" });
+  return el("span", { class: "stamp review", text: ESTADOS[doc.estado] || doc.estado });
+}
+
+function renderDossier() {
+  const dossier = document.getElementById("dossier");
+  clear(dossier);
+
+  if (state.error) {
+    const retry = el("button", { class: "btn ghost", type: "button", text: "Reintentar" });
+    retry.addEventListener("click", () => { void load(); });
+    dossier.append(
+      el("div", { class: "error-box", role: "alert" },
+        el("p", { text: "No se pudo cargar la consola." }),
+        el("p", { text: state.error }),
+        retry,
+      ),
+    );
+    return;
+  }
+
+  if (state.loading && state.documents.length === 0) {
+    dossier.append(el("p", { class: "rail-note", text: "Cargando la bandeja…" }));
+    return;
+  }
+
+  const doc = selected();
+  if (!doc) {
+    dossier.append(
+      el("div", { class: "empty" },
+        el("h1", { text: "No hay facturas en la bandeja." }),
+        el("p", { text: "Cuando entre una, aparece acá ordenada por plazo. Nada se registra sin tu aprobación." }),
+      ),
+    );
+    return;
+  }
+
+  const propuesta = doc.propuesta;
+  const clave = doc.clave || "";
+
+  const head = el("header", { class: "doc-head" },
+    el("p", { class: "doc-clave" },
+      el("b", { text: "Clave de comprobante" }),
+      claveGroups(clave),
+    ),
+    stampFor(doc),
+  );
+
+  const facts = el("dl", { class: "facts" },
+    el("div", {}, el("dt", { text: "Emitida" }), el("dd", { text: dateLabel(doc.fechaEmision) })),
+    el("div", {}, el("dt", { text: "Receptora" }), el("dd", { text: doc.receptor || "—" })),
+    el("div", {}, el("dt", { text: "Plazo de respuesta" }),
+      el("dd", { text: doc.deadlineAt ? `${dateLabel(doc.deadlineAt)} · ${daysLabel(doc.diasHabilesRestantes)}` : daysLabel(doc.diasHabilesRestantes) }),
+    ),
+  );
+
+  dossier.append(head);
+  dossier.append(el("h1", { class: "doc-title", text: doc.emisor || "Emisor desconocido" }));
+  dossier.append(el("p", { class: "doc-total", text: money(doc.total, doc.moneda) }));
+  dossier.append(facts);
+  dossier.append(renderRules(doc.reglas || []));
+
+  if (propuesta) {
+    dossier.append(renderProposal(doc, propuesta));
+  } else {
+    dossier.append(el("p", { class: "rail-note", text: "Todavía no hay una propuesta para esta factura." }));
+  }
+
+  dossier.append(el("div", { id: "gate-status", class: "status", role: "status" }));
+}
+
+function renderRules(reglas) {
+  const failed = reglas.filter((regla) => !regla.ok);
+  const ordered = [...failed, ...reglas.filter((regla) => regla.ok)];
+  const list = el("ul", { class: "rules" });
+  for (const regla of ordered) {
+    list.append(
+      el("li", { class: "rule" },
+        el("span", { class: "rule-id", text: regla.regla }),
+        el("span", { class: "rule-detail", text: regla.detalle }),
+        regla.ok
+          ? el("span", { class: "rule-dot", "aria-hidden": "true" })
+          : el("span", { class: "rule-mark fail", text: "falla" }),
+      ),
+    );
+  }
+  if (reglas.length === 0) {
+    list.append(el("li", { class: "rule" },
+      el("span", { class: "rule-detail", text: "Sin reglas evaluadas." }),
+    ));
+  }
+  return el("details", { class: "rules-box", ...(failed.length > 0 ? { open: "open" } : {}) },
+    el("summary", {},
+      el("span", { text: "Revisión R1–R8" }),
+      el("span", {
+        class: failed.length > 0 ? "rule-count bad" : "rule-count",
+        text: failed.length > 0
+          ? `${failed.length} ${failed.length === 1 ? "falla" : "fallan"}`
+          : `${reglas.filter((r) => r.ok).length}/${reglas.length}`,
+      }),
+    ),
+    list,
+  );
+}
+
+/** Botón de información: la explicación existe, pero no ocupa lugar hasta pedirla. */
+function infoRow(id, helpText) {
+  const help = el("p", { class: "help", id, hidden: "hidden", text: helpText });
+  const button = el("button", {
+    class: "info",
+    type: "button",
+    "aria-expanded": "false",
+    "aria-controls": id,
+    "aria-label": "Más información",
+    text: "i",
+  });
+  button.addEventListener("click", () => {
+    const wasHidden = help.hasAttribute("hidden");
+    if (wasHidden) help.removeAttribute("hidden");
+    else help.setAttribute("hidden", "");
+    button.setAttribute("aria-expanded", String(wasHidden));
+  });
+  return el("div", { class: "info-row" }, button, help);
+}
+
+function renderProposal(doc, propuesta) {
+  const accion = ACCIONES[propuesta.action] || { label: propuesta.action, chip: "" };
+
+  const copy = el("button", { class: "copy", type: "button", text: "copiar" });
+  copy.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(propuesta.contentHash);
+      copy.textContent = "copiado";
+    } catch {
+      copy.textContent = "no se pudo";
+    }
+  });
+
+  const block = el("div", { class: "proposal" },
+    el("div", { class: "proposal-head" },
+      el("span", { class: `chip ${accion.chip}`, text: accion.label }),
+      el("span", { class: "proposal-account", text: propuesta.cuentaContable }),
+    ),
+    el("p", { class: "proposal-motivo", text: propuesta.motivo }),
+    el("blockquote", { class: "agent-note", text: propuesta.explicacionAgente }),
+    el("p", { class: "hash-line" },
+      el("span", { text: "hash" }),
+      el("code", { text: propuesta.contentHash }),
+      copy,
+    ),
+  );
+
+  if (propuesta.mensajeReceptorXml) {
+    block.append(
+      el("details", {},
+        el("summary", { text: "Mensaje Receptor" }),
+        el("pre", { text: propuesta.mensajeReceptorXml }),
+      ),
+    );
+  }
+
+  if (propuesta.filaLibro) {
+    const rows = Object.entries(propuesta.filaLibro);
+    const table = el("table", { class: "ledger" },
+      el("thead", {}, el("tr", {}, el("th", { text: "Campo" }), el("th", { text: "Valor" }))),
+      el("tbody", {}, ...rows.map(([key, value]) =>
+        el("tr", {}, el("td", { text: key }), el("td", { text: String(value) })),
+      )),
+    );
+    block.append(
+      el("details", {},
+        el("summary", { text: "Fila del libro de compras" }),
+        table,
+      ),
+    );
+  }
+
+  return el("div", { class: "proposal-zone" },
+    block,
+    renderGateForm(doc, propuesta),
+    renderEditBox(doc, propuesta),
+  );
+}
+
+function renderGateForm(doc, propuesta) {
+  const form = el("form", { class: "gate-form", novalidate: "novalidate" },
+    el("div", { class: "field" },
+      el("label", { for: "actor", text: "Quién decide" }),
+      el("input", { id: "actor", name: "actor", autocomplete: "name", placeholder: "Nombre de la persona", maxlength: "256", required: "required" }),
+    ),
+    el("div", { class: "field" },
+      el("label", { for: "justificacion", text: "Justificación" }),
+      el("textarea", { id: "justificacion", name: "justificacion", rows: "2", maxlength: "2000", placeholder: "Por qué aprobás o rechazás", required: "required" }),
+    ),
+    infoRow("gate-help", "Aprobar congela este contenido exacto. Si algo se edita después, la aprobación deja de valer."),
+    el("div", { class: "actions" },
+      el("button", {
+        class: "btn primary",
+        type: "submit",
+        text: propuesta.aprobada ? "Ya aprobada" : "Aprobar",
+        disabled: propuesta.aprobada ? "disabled" : undefined,
+        dataset: { decision: "approved" },
+      }),
+      el("button", {
+        class: "btn quiet",
+        type: "button",
+        text: "Rechazar",
+        dataset: { decision: "rejected" },
+      }),
+    ),
+  );
+
+  const send = async (decision) => {
+    const actor = form.querySelector("#actor").value.trim();
+    const justificacion = form.querySelector("#justificacion").value.trim();
+    if (actor.length === 0) return setGateStatus("Falta quién decide.", "error");
+    if (justificacion.length < 3) return setGateStatus("La justificación necesita al menos 3 caracteres.", "error");
+    try {
+      await request(`/api/proposals/${encodeURIComponent(propuesta.id)}/decision`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ decision, actor, justificacion }),
       });
-      const dateTimeFmt = new Intl.DateTimeFormat("es-CR", {
-        dateStyle: "medium",
-        timeStyle: "short",
-        timeZone: "America/Costa_Rica",
+      await load();
+      setGateStatus(decision === "approved" ? "Aprobada. Queda pendiente la salida a Hacienda y Power Automate." : "Rechazada.", "ok");
+    } catch (err) {
+      setGateStatus(err instanceof Error ? err.message : String(err), "error");
+    }
+  };
+
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    void send("approved");
+  });
+  form.querySelector("[data-decision='rejected']").addEventListener("click", () => {
+    void send("rejected");
+  });
+
+  return form;
+}
+
+function renderEditBox(doc, propuesta) {
+  const box = el("details", { class: "edit-box" },
+    el("summary", { text: "Editar antes de aprobar" }),
+  );
+  const form = el("form", { class: "edit-form", novalidate: "novalidate" },
+    el("div", { class: "field" },
+      el("label", { for: "edit-action", text: "Acción" }),
+      el("select", { id: "edit-action", name: "action" },
+        ...Object.entries(ACCIONES).map(([value, meta]) =>
+          el("option", { value, text: meta.label, selected: value === propuesta.action ? "selected" : undefined }),
+        ),
+      ),
+    ),
+    el("div", { class: "field" },
+      el("label", { for: "edit-cuenta", text: "Cuenta contable" }),
+      el("input", { id: "edit-cuenta", name: "cuentaContable", value: propuesta.cuentaContable, maxlength: "64" }),
+    ),
+    el("div", { class: "actions" },
+      el("button", { class: "btn ghost", type: "submit", text: "Guardar versión" }),
+    ),
+    infoRow("edit-help", "Guardar crea una versión nueva y anula la aprobación vigente. El Mensaje Receptor y la fila del libro se regeneran."),
+  );
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const action = form.querySelector("#edit-action").value;
+    const cuentaContable = form.querySelector("#edit-cuenta").value.trim();
+    try {
+      await request(`/api/proposals/${encodeURIComponent(propuesta.id)}/edit`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, cuentaContable }),
       });
-
-      function moneyFormatter(code) {
-        if (!moneyCache.has(code)) {
-          let formatter;
-          try {
-            formatter = new Intl.NumberFormat("es-CR", {
-              style: "currency",
-              currency: code,
-              maximumFractionDigits: 2,
-            });
-          } catch {
-            formatter = new Intl.NumberFormat("es-CR", { maximumFractionDigits: 2 });
-          }
-          moneyCache.set(code, formatter);
-        }
-        return moneyCache.get(code);
-      }
-
-      function fmtMoney(value, currency) {
-        const amount = Number(value);
-        if (!Number.isFinite(amount)) return "—";
-        const code = String(currency || "CRC").toUpperCase();
-        return moneyFormatter(code).format(amount);
-      }
-
-      function parseDateValue(value) {
-        const text = String(value);
-        const ymd = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
-        if (ymd) return new Date(Date.UTC(Number(ymd[1]), Number(ymd[2]) - 1, Number(ymd[3]), 12));
-        return new Date(text);
-      }
-
-      function fmtDate(value) {
-        if (!value) return "—";
-        const date = parseDateValue(value);
-        return Number.isNaN(date.getTime()) ? String(value) : dateFmt.format(date);
-      }
-
-      function fmtDateTime(value) {
-        if (!value) return "—";
-        const date = parseDateValue(value);
-        return Number.isNaN(date.getTime()) ? String(value) : dateTimeFmt.format(date);
-      }
-
-      function partyName(value) {
-        if (value === null || value === undefined || value === "") return "—";
-        if (typeof value === "string") return value;
-        if (typeof value === "object" && typeof value.nombre === "string") return value.nombre;
-        return JSON.stringify(value);
-      }
-
-      function estadoLabel(estado) {
-        if (estado === null || estado === undefined || estado === "") return "Sin estado";
-        const raw = String(estado);
-        const labels = {
-          pendiente: "Pendiente",
-          excepcion: "Excepción",
-          "excepción": "Excepción",
-          aprobado: "Aprobado",
-          aprobada: "Aprobada",
-          rechazado: "Rechazado",
-          rechazada: "Rechazada",
-          duplicado: "Duplicado",
-          archivado: "Archivado",
-          procesando: "Procesando",
-          en_revision: "En revisión",
-          "en revisión": "En revisión",
-        };
-        return labels[raw.toLowerCase()] || raw;
-      }
-
-      function estadoChip(estado) {
-        const key = String(estado || "").toLowerCase();
-        let cls = "chip-neutral";
-        if (key.includes("excep") || key.includes("revisi")) cls = "chip-warn";
-        else if (key.includes("aprob")) cls = "chip-ok";
-        else if (key.includes("rechaz") || key.includes("venc")) cls = "chip-bad";
-        else if (key.includes("duplic") || key.includes("archiv")) cls = "chip-muted";
-        return el("span", { class: `chip ${cls}` }, estadoLabel(estado));
-      }
-
-      function actionChip(action) {
-        const value = String(action || "").toUpperCase();
-        const cls = value === "ACCEPT" ? "chip-ok"
-          : value === "PARTIAL" ? "chip-warn"
-          : value === "REJECT" ? "chip-bad"
-          : "chip-neutral";
-        return el("span", { class: `chip ${cls}` }, ACTION_LABELS[value] || String(action || "Sin acción"));
-      }
-
-      function plazoDays(doc) {
-        const raw = doc.diasHabilesRestantes;
-        if (raw === null || raw === undefined || raw === "") return null;
-        const days = Number(raw);
-        return Number.isFinite(days) ? days : null;
-      }
-
-      function plazoInfo(doc) {
-        const days = plazoDays(doc);
-        if (days === null) {
-          return { tone: "normal", urgent: false, short: "Sin plazo", long: "Sin plazo calculado" };
-        }
-        if (days < 0) {
-          const n = Math.abs(days);
-          return {
-            tone: "overdue",
-            urgent: true,
-            short: "Vencida",
-            long: `Plazo vencido hace ${n} ${n === 1 ? "día hábil" : "días hábiles"}`,
-          };
-        }
-        if (days === 0) return { tone: "today", urgent: true, short: "Vence hoy", long: "Vence hoy" };
-        if (days === 1) return { tone: "urgent", urgent: true, short: "1 día hábil", long: "Queda 1 día hábil" };
-        if (days === 2) return { tone: "urgent", urgent: true, short: "2 días hábiles", long: "Quedan 2 días hábiles" };
-        return {
-          tone: "normal",
-          urgent: false,
-          short: `${days} días hábiles`,
-          long: `Quedan ${days} días hábiles`,
-        };
-      }
-
-      function plazoBadge(doc) {
-        const info = plazoInfo(doc);
-        return el(
-          "span",
-          { class: `plazo plazo-${info.tone}` },
-          info.tone === "normal" ? null : el("span", { class: "plazo-icon", "aria-hidden": "true" }, "!"),
-          info.short,
-        );
-      }
-
-      function sortDocs(a, b) {
-        const da = plazoDays(a) ?? Infinity;
-        const db = plazoDays(b) ?? Infinity;
-        if (da !== db) return da - db;
-        const ta = Number.isFinite(Date.parse(a.deadlineAt)) ? Date.parse(a.deadlineAt) : Infinity;
-        const tb = Number.isFinite(Date.parse(b.deadlineAt)) ? Date.parse(b.deadlineAt) : Infinity;
-        if (ta !== tb) return ta - tb;
-        return String(partyName(a.emisor)).localeCompare(String(partyName(b.emisor)), "es");
-      }
-
-      function reglaNum(regla) {
-        const match = /^R\s*(\d+)/i.exec(String(regla || ""));
-        return match ? Number(match[1]) : Number.MAX_SAFE_INTEGER;
-      }
-
-      function shortRule(regla) {
-        const match = /^(R\s*\d+)/i.exec(String(regla || ""));
-        return match ? match[1].replace(/\s+/g, "").toUpperCase() : String(regla || "Regla");
-      }
-
-      /* ---------- Helpers de DOM ---------- */
-
-      function $(selector, root = document) {
-        return root.querySelector(selector);
-      }
-
-      function $$(selector, root = document) {
-        return Array.from(root.querySelectorAll(selector));
-      }
-
-      function clear(node) {
-        node.replaceChildren();
-      }
-
-      function el(tag, attrs = {}, ...children) {
-        const node = document.createElement(tag);
-        for (const [key, value] of Object.entries(attrs || {})) {
-          if (value === null || value === undefined || value === false) continue;
-          if (key === "class") node.className = value;
-          else if (key === "text") node.textContent = value;
-          else if (key === "dataset") Object.assign(node.dataset, value);
-          else if (key === "value") node.value = String(value);
-          else if (key === "disabled" || key === "hidden" || key === "required") node[key] = Boolean(value);
-          else if (key.startsWith("on") && typeof value === "function") node.addEventListener(key.slice(2).toLowerCase(), value);
-          else if (value === true) node.setAttribute(key, "");
-          else node.setAttribute(key, String(value));
-        }
-        for (const child of children.flat(Infinity)) {
-          if (child === null || child === undefined || child === false) continue;
-          node.append(child instanceof Node ? child : document.createTextNode(String(child)));
-        }
-        return node;
-      }
-
-      function announce(text) {
-        const live = $("#sr-status");
-        if (live) live.textContent = text;
-      }
-
-      /* ---------- API ---------- */
-
-      async function readJson(response) {
-        const text = await response.text();
-        if (!text) return null;
-        try {
-          return JSON.parse(text);
-        } catch {
-          return text;
-        }
-      }
-
-      function truncate(text, max = 300) {
-        const clean = String(text).replace(/\s+/g, " ").trim();
-        return clean.length > max ? `${clean.slice(0, max)}…` : clean;
-      }
-
-      function errorFromBody(body, response) {
-        if (body && typeof body === "object") {
-          for (const candidate of [body.error, body.message, body.detail]) {
-            if (typeof candidate === "string" && candidate.trim()) return candidate;
-            if (candidate && typeof candidate === "object" && typeof candidate.message === "string" && candidate.message.trim()) {
-              return candidate.message;
-            }
-          }
-        }
-        if (typeof body === "string" && body.trim()) return truncate(body);
-        const status = response ? ` ${response.status}${response.statusText ? ` ${response.statusText}` : ""}` : "";
-        return `El servidor respondió con un error${status}.`;
-      }
-
-      function friendlyError(message) {
-        const raw = String(message || "").trim() || "Error desconocido.";
-        const hint = ERROR_HINTS.find(([code]) => raw.includes(code));
-        return hint ? `${hint[1]} (${raw})` : raw;
-      }
-
-      function messageFrom(error) {
-        if (error instanceof TypeError && /fetch/i.test(error.message)) {
-          return "No se pudo contactar al servidor. Verifique que la consola esté servida por wires y que la API responda.";
-        }
-        return friendlyError(error instanceof Error ? error.message : error);
-      }
-
-      /* ---------- Bandeja ---------- */
-
-      function normalizeDoc(doc) {
-        return {
-          ...doc,
-          reglas: Array.isArray(doc.reglas) ? doc.reglas : [],
-          propuesta: doc.propuesta && typeof doc.propuesta === "object" ? doc.propuesta : null,
-        };
-      }
-
-      function currentDoc() {
-        return state.documents.find((doc) => doc.id === state.selectedId) || null;
-      }
-
-      function loadingBlock() {
-        const wrap = el(
-          "div",
-          { class: "inbox-loading", role: "status" },
-          el("span", { class: "loading-line" }, el("span", { class: "spinner", "aria-hidden": "true" }), "Cargando bandeja…"),
-        );
-        for (let i = 0; i < 3; i += 1) wrap.append(el("div", { class: "skeleton", "aria-hidden": "true" }));
-        return wrap;
-      }
-
-      function errorBlock(message) {
-        return el(
-          "div",
-          { class: "state-box state-error", role: "alert" },
-          el("p", { class: "state-title" }, "No se pudo cargar la bandeja"),
-          el("p", { class: "state-text" }, message),
-          el("button", { type: "button", class: "btn btn-secondary", onclick: () => loadDocuments() }, "Reintentar"),
-        );
-      }
-
-      function emptyBlock() {
-        return el(
-          "div",
-          { class: "state-box" },
-          el("p", { class: "state-title" }, "No hay facturas pendientes"),
-          el("p", { class: "state-text" }, "Cuando llegue una factura nueva a la compuerta de aprobación, aparecerá acá."),
-          el("button", { type: "button", class: "btn btn-secondary", onclick: () => loadDocuments() }, "Actualizar"),
-        );
-      }
-
-      function docButton(doc) {
-        const info = plazoInfo(doc);
-        const selected = doc.id === state.selectedId;
-        const failedRules = (doc.reglas || []).filter((rule) => rule.ok !== true).length;
-        const classes = ["doc-item"];
-        if (selected) classes.push("is-selected");
-        if (info.urgent) classes.push("is-urgent");
-        if (info.tone === "today" || info.tone === "overdue") classes.push("is-critical");
-
-        const button = el(
-          "button",
-          {
-            type: "button",
-            class: classes.join(" "),
-            "aria-current": selected ? "true" : null,
-            dataset: { docId: String(doc.id || "") },
-            onclick: () => selectDocument(doc.id),
-          },
-          el(
-            "span",
-            { class: "doc-row doc-row-top" },
-            el("span", { class: "doc-emisor", title: partyName(doc.emisor) }, partyName(doc.emisor)),
-            el("span", { class: "doc-total" }, fmtMoney(doc.total, doc.moneda)),
-          ),
-          el(
-            "span",
-            { class: "doc-row" },
-            el("span", { class: "doc-fecha" }, fmtDate(doc.fechaEmision)),
-            estadoChip(doc.estado),
-          ),
-          el(
-            "span",
-            { class: "doc-row" },
-            plazoBadge(doc),
-            failedRules
-              ? el("span", { class: "chip chip-bad" }, `${failedRules} ${failedRules === 1 ? "regla en rojo" : "reglas en rojo"}`)
-              : null,
-            doc.propuesta
-              ? el("span", { class: `chip ${doc.propuesta.aprobada ? "chip-ok" : "chip-neutral"}` }, doc.propuesta.aprobada ? "Aprobada" : "Con propuesta")
-              : el("span", { class: "chip chip-warn" }, "Sin propuesta"),
-          ),
-        );
-        return button;
-      }
-
-      function inboxGroup(title, docs, urgent) {
-        const titleId = urgent ? "group-urgent-title" : "group-rest-title";
-        const section = el("section", { class: "inbox-group", "aria-labelledby": titleId });
-        section.append(
-          el(
-            "h3",
-            { id: titleId, class: "group-title" },
-            el("span", {}, title),
-            el("span", { class: "group-count" }, String(docs.length)),
-          ),
-        );
-        const list = el("ul", { class: "doc-list" });
-        for (const doc of docs) list.append(el("li", {}, docButton(doc)));
-        section.append(list);
-        return section;
-      }
-
-      function renderInbox() {
-        const body = $("#inbox-body");
-        const count = $("#inbox-count");
-        clear(body);
-        body.setAttribute("aria-busy", state.loading ? "true" : "false");
-
-        const hasDocs = state.documents.length > 0;
-
-        if (state.loading && !hasDocs) {
-          count.textContent = "Cargando…";
-          body.append(loadingBlock());
-          return;
-        }
-
-        if (state.loadError) body.append(errorBlock(state.loadError));
-
-        if (!hasDocs) {
-          count.textContent = "0 facturas";
-          if (!state.loadError) body.append(emptyBlock());
-          return;
-        }
-
-        const sorted = [...state.documents].sort(sortDocs);
-        const urgent = sorted.filter((doc) => plazoInfo(doc).urgent);
-        const rest = sorted.filter((doc) => !plazoInfo(doc).urgent);
-
-        count.textContent = state.loading
-          ? "Actualizando…"
-          : `${sorted.length} ${sorted.length === 1 ? "factura" : "facturas"}${urgent.length ? ` · ${urgent.length} por vencer` : ""}`;
-
-        if (urgent.length) body.append(inboxGroup("Por vencer · 2 días hábiles o menos", urgent, true));
-        if (rest.length) body.append(inboxGroup(urgent.length ? "Resto de la bandeja" : "Todas las facturas", rest, false));
-      }
-
-      function updateSelection() {
-        for (const button of $$(".doc-item")) {
-          const selected = button.dataset.docId === String(state.selectedId || "");
-          button.classList.toggle("is-selected", selected);
-          if (selected) button.setAttribute("aria-current", "true");
-          else button.removeAttribute("aria-current");
-        }
-      }
-
-      function selectDocument(id) {
-        if (state.busy || state.selectedId === id) return;
-        state.selectedId = id;
-        state.editOpen = false;
-        state.detailMessage = null;
-        updateSelection();
-        renderDetail();
-
-        const selected = currentDoc();
-        if (selected) {
-          announce(`Factura de ${partyName(selected.emisor)} seleccionada. ${plazoInfo(selected).long}.`);
-        }
-
-        const detail = $("#detail");
-        if (detail && window.matchMedia("(max-width: 900px)").matches) {
-          const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-          detail.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
-        }
-      }
-
-      /* ---------- Detalle ---------- */
-
-      function metaItem(term, value) {
-        return el("div", { class: "meta-item" }, el("dt", {}, term), el("dd", {}, value));
-      }
-
-      function detailEmpty(text) {
-        return el(
-          "div",
-          { class: "detail-empty" },
-          el("p", { class: "detail-empty-mark", "aria-hidden": "true" }, "∿"),
-          el("p", { class: "detail-empty-text" }, text),
-        );
-      }
-
-      function messageBanner(message) {
-        const kind = message.kind || "info";
-        const icon = kind === "error" ? "✕" : kind === "success" ? "✓" : "i";
-        const banner = el(
-          "div",
-          {
-            class: `banner banner-${kind}`,
-            role: kind === "error" ? "alert" : "status",
-            tabindex: "-1",
-          },
-          el("span", { class: "banner-icon", "aria-hidden": "true" }, icon),
-          el("p", { class: "banner-text" }, message.text),
-          el(
-            "button",
-            {
-              type: "button",
-              class: "banner-close",
-              "aria-label": "Descartar mensaje",
-              onclick: () => {
-                state.detailMessage = null;
-                renderDetail({ focus: "title" });
-              },
-            },
-            "×",
-          ),
-        );
-        return banner;
-      }
-
-      function detailHeader(doc) {
-        const info = plazoInfo(doc);
-        const head = el("header", { class: "detail-head" });
-        head.append(
-          el(
-            "div",
-            { class: "detail-title-row" },
-            el(
-              "div",
-              {},
-              el("p", { class: "eyebrow" }, "Factura recibida"),
-              el("h2", { id: "detail-title", class: "detail-title", tabindex: "-1" }, partyName(doc.emisor)),
-            ),
-            el(
-              "div",
-              { class: "chips" },
-              estadoChip(doc.estado),
-              doc.propuesta && doc.propuesta.aprobada ? el("span", { class: "chip chip-ok" }, "Aprobada") : null,
-            ),
-          ),
-        );
-        head.append(
-          el(
-            "p",
-            { class: "clave-line" },
-            el("span", { class: "label-inline" }, "Clave"),
-            el("code", { class: "clave" }, doc.clave ? String(doc.clave) : "—"),
-          ),
-        );
-        head.append(
-          el(
-            "dl",
-            { class: "meta-grid" },
-            metaItem("Total", el("span", { class: "meta-total" }, fmtMoney(doc.total, doc.moneda))),
-            metaItem("Moneda", String(doc.moneda || "CRC")),
-            metaItem("Fecha de emisión", fmtDate(doc.fechaEmision)),
-            metaItem("Receptor", partyName(doc.receptor)),
-            metaItem("Plazo límite", fmtDateTime(doc.deadlineAt)),
-            metaItem("Días hábiles restantes", el("span", { class: `plazo plazo-${info.tone}` }, info.long)),
-          ),
-        );
-        return head;
-      }
-
-      function rulesSection(doc) {
-        const rules = [...(doc.reglas || [])].sort((a, b) => reglaNum(a.regla) - reglaNum(b.regla));
-        const okCount = rules.filter((rule) => rule.ok === true).length;
-        const section = el("section", { class: "panel-section", "aria-labelledby": "rules-title" });
-
-        section.append(
-          el(
-            "div",
-            { class: "section-head" },
-            el("h3", { id: "rules-title" }, "Reglas deterministas"),
-            el("span", { class: "section-note" }, rules.length ? `${okCount} de ${rules.length} en verde` : "Sin reglas reportadas"),
-          ),
-        );
-
-        if (!rules.length) {
-          section.append(el("p", { class: "muted" }, "El servidor no reportó reglas para esta factura."));
-          return section;
-        }
-
-        const list = el("ul", { class: "rule-list" });
-        for (const rule of rules) {
-          const good = rule.ok === true;
-          const item = el("li", { class: `rule ${good ? "rule-ok" : "rule-bad"}` });
-          item.append(
-            el(
-              "div",
-              { class: "rule-head" },
-              el("span", { class: "rule-id" }, shortRule(rule.regla)),
-              el(
-                "span",
-                { class: "rule-state" },
-                el("span", { "aria-hidden": "true" }, good ? "✓" : "✕"),
-                good ? "Cumple" : "No cumple",
-              ),
-            ),
-          );
-          const full = String(rule.regla || "");
-          if (full && full !== shortRule(rule.regla)) item.append(el("p", { class: "rule-name" }, full));
-          item.append(el("p", { class: "rule-detail" }, rule.detalle ? String(rule.detalle) : "Sin detalle."));
-          list.append(item);
-        }
-        section.append(list);
-        return section;
-      }
-
-      function proposalSection(doc) {
-        const prop = doc.propuesta;
-        const section = el("section", { class: "panel-section", "aria-labelledby": "proposal-title" });
-        section.append(
-          el(
-            "div",
-            { class: "section-head" },
-            el("h3", { id: "proposal-title" }, "Propuesta del agente"),
-            prop
-              ? el(
-                  "div",
-                  { class: "chips" },
-                  actionChip(prop.action),
-                  el("span", { class: "chip chip-neutral" }, `v${prop.version ?? "?"}`),
-                  prop.aprobada
-                    ? el("span", { class: "chip chip-ok" }, "Aprobada")
-                    : el("span", { class: "chip chip-muted" }, "No aprobada"),
-                )
-              : null,
-          ),
-        );
-
-        if (!prop) {
-          section.append(
-            el("p", { class: "muted" }, "Todavía no hay propuesta para esta factura. No se puede aprobar ni editar hasta que el agente proponga algo."),
-          );
-          return section;
-        }
-
-        section.append(
-          el(
-            "dl",
-            { class: "prop-grid" },
-            metaItem("Cuenta contable", el("code", {}, prop.cuentaContable ? String(prop.cuentaContable) : "—")),
-            metaItem("Motivo", prop.motivo ? String(prop.motivo) : "—"),
-          ),
-        );
-
-        section.append(
-          el(
-            "blockquote",
-            { class: "agent-note" },
-            el("p", { class: "agent-note-title" }, "Explicación del agente"),
-            el("p", {}, prop.explicacionAgente ? String(prop.explicacionAgente) : "Sin explicación."),
-          ),
-        );
-
-        const hashRow = el(
-          "div",
-          { class: "hash-row" },
-          el("span", { class: "hash-label" }, "Hash del contenido (SHA-256)"),
-          el("code", { class: "hash", title: prop.contentHash ? String(prop.contentHash) : "" }, prop.contentHash ? String(prop.contentHash) : "—"),
-        );
-        if (prop.contentHash) {
-          hashRow.append(
-            el(
-              "button",
-              {
-                type: "button",
-                class: "btn btn-ghost btn-small",
-                onclick: (event) => copyHash(String(prop.contentHash), event.currentTarget),
-              },
-              "Copiar",
-            ),
-          );
-        }
-        section.append(hashRow);
-        return section;
-      }
-
-      function setFieldError(input, errorNode, message) {
-        input.setAttribute("aria-invalid", "true");
-        errorNode.textContent = message;
-        errorNode.hidden = false;
-      }
-
-      function clearFieldError(input, errorNode) {
-        input.removeAttribute("aria-invalid");
-        errorNode.textContent = "";
-        errorNode.hidden = true;
-      }
-
-      function showAlert(node, message, kind = "error") {
-        node.textContent = message;
-        node.classList.toggle("is-info", kind === "info");
-        node.hidden = false;
-      }
-
-      function hideAlert(node) {
-        node.hidden = true;
-        node.textContent = "";
-        node.classList.remove("is-info");
-      }
-
-      function setFormBusy(form, busy, labelText) {
-        for (const button of form.querySelectorAll("button")) button.disabled = Boolean(busy);
-        form.setAttribute("aria-busy", busy ? "true" : "false");
-        const label = form.querySelector(".busy-label");
-        if (label) {
-          label.hidden = !busy;
-          if (busy) label.textContent = labelText || "Enviando…";
-        }
-      }
-
-      function decisionSection(doc) {
-        const prop = doc.propuesta;
-        const section = el("section", { class: "panel-section", "aria-labelledby": "decision-title" });
-        section.append(
-          el(
-            "div",
-            { class: "section-head" },
-            el("h3", { id: "decision-title" }, "Decisión humana"),
-            el("span", { class: "section-note" }, prop ? "La aprobación queda atada al hash mostrado" : "Requiere una propuesta"),
-          ),
-        );
-
-        if (!prop) {
-          section.append(el("p", { class: "muted" }, "Cuando el agente genere una propuesta, acá podrá aprobarla, editarla o rechazarla."));
-          return section;
-        }
-
-        const form = el("form", { id: "decision-form", novalidate: true, onsubmit: (event) => event.preventDefault() });
-
-        form.append(
-          el("p", { class: "field-hint decision-hint" }, "Aprobar o rechazar exige identificar a quien decide y dejar una justificación de al menos 3 caracteres."),
-        );
-
-        if (prop.aprobada) {
-          form.append(el("p", { class: "approval-note" }, "Hay una aprobación vigente para esta versión. Si edita la propuesta, la aprobación queda invalidada."));
-        }
-
-        const actor = el("input", {
-          id: "actor",
-          name: "actor",
-          type: "text",
-          maxlength: "256",
-          autocomplete: "name",
-          required: true,
-          value: state.lastActor,
-          "aria-describedby": "actor-hint actor-error",
-        });
-        const actorError = el("p", { id: "actor-error", class: "field-error", hidden: true });
-        actor.addEventListener("input", () => {
-          state.lastActor = actor.value;
-          clearFieldError(actor, actorError);
-        });
-        form.append(
-          el(
-            "div",
-            { class: "field" },
-            el("label", { for: "actor" }, "Actor ", el("span", { class: "req", "aria-hidden": "true" }, "*")),
-            actor,
-            el("p", { id: "actor-hint", class: "field-hint" }, "Persona que toma la decisión (nombre o usuario)."),
-            actorError,
-          ),
-        );
-
-        const justification = el("textarea", {
-          id: "justificacion",
-          name: "justificacion",
-          maxlength: "2000",
-          minlength: "3",
-          required: true,
-          "aria-describedby": "justificacion-hint justificacion-error",
-        });
-        const justificationError = el("p", { id: "justificacion-error", class: "field-error", hidden: true });
-        justification.addEventListener("input", () => clearFieldError(justification, justificationError));
-        form.append(
-          el(
-            "div",
-            { class: "field" },
-            el("label", { for: "justificacion" }, "Justificación ", el("span", { class: "req", "aria-hidden": "true" }, "*")),
-            justification,
-            el("p", { id: "justificacion-hint", class: "field-hint" }, "Mínimo 3 caracteres. Queda registrada con la decisión."),
-            justificationError,
-          ),
-        );
-
-        const alert = el("div", { id: "decision-alert", class: "form-alert", role: "alert", hidden: true });
-
-        const actions = el(
-          "div",
-          { class: "decision-actions" },
-          el("button", { type: "button", class: "btn btn-primary", onclick: () => decide(doc, "approved", form) }, "Aprobar"),
-          el(
-            "button",
-            {
-              type: "button",
-              id: "edit-btn",
-              class: "btn btn-secondary",
-              onclick: () => {
-                state.editOpen = true;
-                state.detailMessage = null;
-                renderDetail({ focus: "edit" });
-              },
-            },
-            "Editar",
-          ),
-          el("button", { type: "button", class: "btn btn-danger", onclick: () => decide(doc, "rejected", form) }, "Rechazar"),
-          el("span", { class: "busy-label", hidden: true, role: "status" }),
-        );
-
-        form.append(alert, actions);
-        section.append(form);
-        return section;
-      }
-
-      function editSection(doc) {
-        const prop = doc.propuesta;
-        const section = el("section", { class: "panel-section", "aria-labelledby": "edit-title" });
-        section.append(
-          el(
-            "div",
-            { class: "section-head" },
-            el("h3", { id: "edit-title" }, "Editar propuesta"),
-            el("span", { class: "section-note" }, `Versión actual: v${prop.version ?? "?"}`),
-          ),
-        );
-        section.append(
-          el("p", { class: "edit-warning" }, "Al guardar se crea una versión nueva con otro hash y la aprobación anterior queda invalidada."),
-        );
-
-        const form = el("form", { id: "edit-form", novalidate: true, onsubmit: (event) => { event.preventDefault(); saveEdit(doc, form); } });
-
-        const action = el(
-          "select",
-          { id: "edit-action", name: "action", "aria-describedby": "edit-action-hint" },
-          el("option", { value: "" }, "Seleccione una acción"),
-          ...ACTION_OPTIONS.map((option) => el("option", { value: option.value }, option.label)),
-        );
-        const currentAction = prop.action ? String(prop.action) : "";
-        if (currentAction && !ACTION_OPTIONS.some((option) => option.value === currentAction)) {
-          action.append(el("option", { value: currentAction }, currentAction));
-        }
-        action.value = currentAction;
-
-        const cuenta = el("input", {
-          id: "edit-cuenta",
-          name: "cuentaContable",
-          type: "text",
-          maxlength: "64",
-          value: prop.cuentaContable ? String(prop.cuentaContable) : "",
-          "aria-describedby": "edit-cuenta-hint edit-cuenta-error",
-        });
-        const cuentaError = el("p", { id: "edit-cuenta-error", class: "field-error", hidden: true });
-        cuenta.addEventListener("input", () => clearFieldError(cuenta, cuentaError));
-
-        const motivo = el("textarea", {
-          id: "edit-motivo",
-          name: "motivo",
-          maxlength: "2000",
-          minlength: "3",
-          value: prop.motivo ? String(prop.motivo) : "",
-          "aria-describedby": "edit-motivo-hint edit-motivo-error",
-        });
-        const motivoError = el("p", { id: "edit-motivo-error", class: "field-error", hidden: true });
-        motivo.addEventListener("input", () => clearFieldError(motivo, motivoError));
-
-        form.append(
-          el(
-            "div",
-            { class: "field" },
-            el("label", { for: "edit-action" }, "Acción propuesta"),
-            action,
-            el("p", { id: "edit-action-hint", class: "field-hint" }, "Aceptar, aceptar parcial o rechazar."),
-          ),
-          el(
-            "div",
-            { class: "field" },
-            el("label", { for: "edit-cuenta" }, "Cuenta contable"),
-            cuenta,
-            el("p", { id: "edit-cuenta-hint", class: "field-hint" }, "Entre 1 y 64 caracteres."),
-            cuentaError,
-          ),
-          el(
-            "div",
-            { class: "field" },
-            el("label", { for: "edit-motivo" }, "Motivo"),
-            motivo,
-            el("p", { id: "edit-motivo-hint", class: "field-hint" }, "Mínimo 3 caracteres."),
-            motivoError,
-          ),
-        );
-
-        const alert = el("div", { id: "edit-alert", class: "form-alert", role: "alert", hidden: true });
-        const actions = el(
-          "div",
-          { class: "decision-actions" },
-          el("button", { type: "submit", class: "btn btn-primary" }, "Guardar cambios"),
-          el(
-            "button",
-            {
-              type: "button",
-              class: "btn btn-secondary",
-              onclick: () => {
-                state.editOpen = false;
-                state.detailMessage = null;
-                renderDetail({ focus: "edit-button" });
-              },
-            },
-            "Cancelar",
-          ),
-          el("span", { class: "busy-label", hidden: true, role: "status" }),
-        );
-
-        form.append(alert, actions);
-        section.append(form);
-        return section;
-      }
-
-      function renderDetail(options = {}) {
-        const body = $("#detail-body");
-        clear(body);
-        const doc = currentDoc();
-
-        if (!doc) {
-          body.append(
-            detailEmpty(
-              state.loading
-                ? "Cargando la bandeja…"
-                : state.loadError
-                  ? "No se pudo cargar la bandeja. Use «Reintentar» en la bandeja."
-                  : state.documents.length
-                    ? "Seleccione una factura de la bandeja para revisarla."
-                    : "No hay facturas para revisar.",
-            ),
-          );
-          return;
-        }
-
-        body.append(detailHeader(doc));
-        if (state.detailMessage) body.append(messageBanner(state.detailMessage));
-        body.append(rulesSection(doc));
-        body.append(proposalSection(doc));
-        body.append(state.editOpen ? editSection(doc) : decisionSection(doc));
-
-        if (options.focus === "message") {
-          const target = body.querySelector(".banner");
-          if (target) target.focus();
-          else {
-            const title = $("#detail-title");
-            if (title) title.focus();
-          }
-        } else if (options.focus === "title") {
-          const title = $("#detail-title");
-          if (title) title.focus();
-        } else if (options.focus === "edit") {
-          const target = $("#edit-cuenta");
-          if (target) target.focus();
-        } else if (options.focus === "edit-button") {
-          const target = $("#edit-btn");
-          if (target) target.focus();
-        } else if (options.focus === "decision") {
-          const target = $("#actor");
-          if (target) target.focus();
-        }
-      }
-
-      /* ---------- Acciones ---------- */
-
-      async function copyHash(hash, button) {
-        const original = button.textContent;
-        try {
-          if (navigator.clipboard && window.isSecureContext) {
-            await navigator.clipboard.writeText(hash);
-          } else {
-            const helper = document.createElement("textarea");
-            helper.value = hash;
-            helper.setAttribute("readonly", "");
-            helper.style.position = "fixed";
-            helper.style.left = "-9999px";
-            helper.style.opacity = "0";
-            document.body.append(helper);
-            helper.select();
-            document.execCommand("copy");
-            helper.remove();
-          }
-          button.textContent = "Copiado";
-          announce("Hash copiado al portapapeles.");
-          window.setTimeout(() => { button.textContent = original; }, 1500);
-        } catch {
-          button.textContent = "No se pudo copiar";
-          window.setTimeout(() => { button.textContent = original; }, 1800);
-        }
-      }
-
-      async function decide(doc, decision, form) {
-        const prop = doc.propuesta;
-        if (!prop || state.busy) return;
-
-        const actorInput = $("#actor", form);
-        const justificationInput = $("#justificacion", form);
-        const actorError = $("#actor-error", form);
-        const justificationError = $("#justificacion-error", form);
-        const alert = $("#decision-alert", form);
-        let firstInvalid = null;
-
-        const actor = actorInput.value.trim();
-        const justification = justificationInput.value.trim();
-
-        if (!actor) {
-          setFieldError(actorInput, actorError, "Escriba quién decide (nombre o usuario).");
-          if (!firstInvalid) firstInvalid = actorInput;
-        } else {
-          clearFieldError(actorInput, actorError);
-        }
-
-        if (justification.length < 3) {
-          setFieldError(justificationInput, justificationError, "La justificación debe tener al menos 3 caracteres.");
-          if (!firstInvalid) firstInvalid = justificationInput;
-        } else {
-          clearFieldError(justificationInput, justificationError);
-        }
-
-        hideAlert(alert);
-        if (firstInvalid) {
-          firstInvalid.focus();
-          return;
-        }
-
-        state.lastActor = actor;
-        state.busy = decision;
-        setFormBusy(form, true, decision === "approved" ? "Aprobando…" : "Rechazando…");
-
-        try {
-          const response = await fetch(decisionUrl(prop.id), {
-            method: "POST",
-            headers: { "Content-Type": "application/json", Accept: "application/json" },
-            body: JSON.stringify({ decision, actor, justificacion: justification }),
-          });
-          const payload = await readJson(response);
-          if (!response.ok || !payload || payload.ok !== true) {
-            throw new Error(errorFromBody(payload, response));
-          }
-
-          prop.aprobada = decision === "approved";
-          const approvalId = payload.approvalId ? String(payload.approvalId) : "sin id";
-          const stillSelected = state.selectedId === doc.id;
-          if (stillSelected) {
-            state.detailMessage = {
-              kind: "success",
-              text: decision === "approved"
-                ? `Propuesta aprobada para el hash actual. approvalId: ${approvalId}.`
-                : `Propuesta rechazada. approvalId: ${approvalId}.`,
-            };
-          }
-          renderInbox();
-          renderDetail(stillSelected ? { focus: "message" } : {});
-        } catch (error) {
-          showAlert(alert, messageFrom(error));
-        } finally {
-          state.busy = null;
-          if (document.body.contains(form)) setFormBusy(form, false);
-        }
-      }
-
-      async function saveEdit(doc, form) {
-        const prop = doc.propuesta;
-        if (!prop || state.busy) return;
-
-        const actionSelect = $("#edit-action", form);
-        const cuentaInput = $("#edit-cuenta", form);
-        const motivoInput = $("#edit-motivo", form);
-        const cuentaError = $("#edit-cuenta-error", form);
-        const motivoError = $("#edit-motivo-error", form);
-        const alert = $("#edit-alert", form);
-        let firstInvalid = null;
-        const patch = {};
-
-        const currentAction = prop.action ? String(prop.action) : "";
-        const nextAction = actionSelect.value;
-        if (nextAction !== currentAction) {
-          if (!nextAction) {
-            showAlert(alert, "Seleccione una acción para la propuesta.");
-            actionSelect.focus();
-            return;
-          }
-          patch.action = nextAction;
-        }
-
-        const currentCuenta = prop.cuentaContable ? String(prop.cuentaContable).trim() : "";
-        const nextCuenta = cuentaInput.value.trim();
-        clearFieldError(cuentaInput, cuentaError);
-        if (nextCuenta !== currentCuenta) {
-          if (!nextCuenta) {
-            setFieldError(cuentaInput, cuentaError, "La cuenta contable no puede quedar vacía.");
-            if (!firstInvalid) firstInvalid = cuentaInput;
-          } else {
-            patch.cuentaContable = nextCuenta;
-          }
-        }
-
-        const currentMotivo = prop.motivo ? String(prop.motivo).trim() : "";
-        const nextMotivo = motivoInput.value.trim();
-        clearFieldError(motivoInput, motivoError);
-        if (nextMotivo !== currentMotivo) {
-          if (nextMotivo.length < 3) {
-            setFieldError(motivoInput, motivoError, "El motivo debe tener al menos 3 caracteres.");
-            if (!firstInvalid) firstInvalid = motivoInput;
-          } else {
-            patch.motivo = nextMotivo;
-          }
-        }
-
-        if (firstInvalid) {
-          firstInvalid.focus();
-          return;
-        }
-
-        if (Object.keys(patch).length === 0) {
-          showAlert(alert, "No hay cambios para guardar.", "info");
-          return;
-        }
-
-        hideAlert(alert);
-        state.busy = "edit";
-        setFormBusy(form, true, "Guardando…");
-
-        try {
-          const response = await fetch(editUrl(prop.id), {
-            method: "POST",
-            headers: { "Content-Type": "application/json", Accept: "application/json" },
-            body: JSON.stringify(patch),
-          });
-          const payload = await readJson(response);
-          if (!response.ok || !payload || payload.ok !== true) {
-            throw new Error(errorFromBody(payload, response));
-          }
-
-          const updated = payload.propuesta && typeof payload.propuesta === "object"
-            ? payload.propuesta
-            : { ...prop, ...patch };
-
-          // Una edición crea otra versión y otro hash: la aprobación anterior deja de valer.
-          doc.propuesta = { ...prop, ...updated, aprobada: false };
-          state.editOpen = false;
-          const stillSelected = state.selectedId === doc.id;
-          if (stillSelected) {
-            state.detailMessage = {
-              kind: "success",
-              text: `Cambios guardados (versión ${doc.propuesta.version ?? "nueva"}). La aprobación anterior quedó invalidada; revise el nuevo hash antes de aprobar.`,
-            };
-          }
-          renderInbox();
-          renderDetail(stillSelected ? { focus: "message" } : {});
-        } catch (error) {
-          showAlert(alert, messageFrom(error));
-        } finally {
-          state.busy = null;
-          if (document.body.contains(form)) setFormBusy(form, false);
-        }
-      }
-
-      /* ---------- Carga ---------- */
-
-      async function loadDocuments() {
-        const refreshButton = $("#refresh-btn");
-        state.loading = true;
-        state.loadError = null;
-        if (refreshButton) {
-          refreshButton.disabled = true;
-          refreshButton.textContent = "Actualizando…";
-        }
-        renderInbox();
-
-        try {
-          const response = await fetch(API_DOCUMENTS, {
-            headers: { Accept: "application/json" },
-            cache: "no-store",
-          });
-          const payload = await readJson(response);
-          if (!response.ok) throw new Error(errorFromBody(payload, response));
-          if (!payload || !Array.isArray(payload.documents)) {
-            throw new Error("Respuesta inesperada del servidor: falta el arreglo documents.");
-          }
-
-          state.documents = payload.documents.map(normalizeDoc);
-          const stillSelected = state.documents.some((doc) => doc.id === state.selectedId);
-          if (!stillSelected) {
-            const first = [...state.documents].sort(sortDocs)[0] || null;
-            state.selectedId = first ? first.id : null;
-            state.detailMessage = null;
-            state.editOpen = false;
-          }
-        } catch (error) {
-          state.loadError = messageFrom(error);
-        } finally {
-          state.loading = false;
-          if (refreshButton) {
-            refreshButton.disabled = false;
-            refreshButton.textContent = REFRESH_LABEL;
-          }
-          renderInbox();
-          renderDetail();
-        }
-      }
-
-      /* ---------- Inicio ---------- */
-
-      const refreshButton = $("#refresh-btn");
-      if (refreshButton) refreshButton.addEventListener("click", () => loadDocuments());
-      loadDocuments();
-    })();
-  </script>
+      await load();
+      setGateStatus("Versión nueva guardada. La aprobación anterior quedó anulada.", "ok");
+    } catch (err) {
+      setGateStatus(err instanceof Error ? err.message : String(err), "error");
+    }
+  });
+  box.append(form);
+  return box;
+}
+
+function setGateStatus(message, tone) {
+  const status = document.getElementById("gate-status");
+  if (!status) return;
+  status.textContent = message;
+  status.className = `status ${tone || ""}`.trim();
+}
+
+/* ── bitácora ─────────────────────────────────────────── */
+
+async function showAudit() {
+  const line = document.getElementById("audit-line");
+  line.textContent = "Leyendo…";
+  try {
+    const data = await request("/api/audit");
+    const count = Array.isArray(data.events) ? data.events.length : 0;
+    const chain = data.chain;
+    line.textContent = chain && chain.ok
+      ? `Bitácora: ${count} ${count === 1 ? "evento" : "eventos"} · cadena íntegra`
+      : `Bitácora: cadena alterada${chain && !chain.ok ? ` en el evento ${chain.index}` : ""}`;
+  } catch (err) {
+    line.textContent = err instanceof Error ? err.message : String(err);
+  }
+}
+
+document.getElementById("audit").addEventListener("click", () => {
+  void showAudit();
+});
+
+void load();
+</script>
 </body>
 </html>

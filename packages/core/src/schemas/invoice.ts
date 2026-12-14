@@ -32,6 +32,8 @@ export const LineaDetalleSchema = z
     cantidad: DecimalStringSchema,
     precioUnitario: DecimalStringSchema,
     montoTotal: DecimalStringSchema,
+    montoTotalLinea: DecimalStringSchema.nullable(),
+    tieneDescuento: z.boolean(),
     impuesto: z.array(
       z
         .object({

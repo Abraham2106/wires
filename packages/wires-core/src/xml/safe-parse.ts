@@ -220,6 +220,8 @@ export function parseIncomingInvoice(xml: string): ParsedInvoice {
       cantidad: text(line["Cantidad"]) ?? "0",
       precioUnitario: text(line["PrecioUnitario"]) ?? "0",
       montoTotal: text(line["MontoTotal"]) ?? "0",
+      montoTotalLinea: text(line["MontoTotalLinea"]),
+      tieneDescuento: line["Descuento"] !== undefined,
       impuesto: impuestos,
     };
   });

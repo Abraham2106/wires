@@ -1,4 +1,4 @@
-import { untrustedWrap } from "@wires/core";
+import { redactAuditText, untrustedWrap } from "@wires/core";
 import type { OfflineRuntime } from "@wires/wires-core";
 import { buildProposalDraft } from "@wires/wires-core";
 
@@ -100,6 +100,18 @@ function requireString(args: Record<string, unknown>, name: string): string {
   return value;
 }
 
+function requireClave(args: Record<string, unknown>): string {
+  const clave = requireString(args, "clave");
+  if (!/^\d{50}$/.test(clave)) throw new Error("ERR_MCP_ARG_FORMAT: clave");
+  return clave;
+}
+
+function requireCabys(args: Record<string, unknown>): string {
+  const codigo = requireString(args, "codigo");
+  if (!/^\d{13}$/.test(codigo)) throw new Error("ERR_MCP_ARG_FORMAT: codigo");
+  return codigo;
+}
+
 /** Un tenant no puede leer documentos de otro aunque adivine el id. */
 async function requireDocument(runtime: OfflineRuntime, documentId: string) {
   const document = await runtime.getDocument(documentId);
@@ -148,7 +160,7 @@ export function createToolHandlers(
 
     async "hacienda.consult_status"(args) {
       return untrustedWrap(
-        await runtime.ports.haciendaStatus.consultStatus(requireString(args, "clave")),
+        await runtime.ports.haciendaStatus.consultStatus(requireClave(args)),
       );
     },
 
@@ -159,9 +171,7 @@ export function createToolHandlers(
     },
 
     async "cabys.lookup"(args) {
-      return untrustedWrap(
-        await runtime.ports.cabys.lookup(requireString(args, "codigo")),
-      );
+      return untrustedWrap(await runtime.ports.cabys.lookup(requireCabys(args)));
     },
 
     async "deadline.check"(args) {
@@ -232,7 +242,15 @@ export function createToolHandlers(
     },
 
     async "approval.status"(args) {
-      return runtime.gate.check(requireString(args, "proposalId"));
+      const proposal = await runtime.approvalStore.getProposal(
+        requireString(args, "proposalId"),
+      );
+      if (proposal === null) throw new Error("ERR_PROPOSAL_NOT_FOUND");
+      const document = await runtime.getDocument(proposal.documentId);
+      if (document === null || document.tenantId !== runtime.tenantId) {
+        throw new Error("ERR_TENANT_MISMATCH");
+      }
+      return runtime.gate.check(proposal.id);
     },
 
     async "exception.explain"(args) {
@@ -244,7 +262,9 @@ export function createToolHandlers(
         tipo: "EXCEPTION_RAISED",
         actorType: "AGENT",
         actorId: "wires-agent",
-        payloadRedactado: { explicacion: requireString(args, "explicacion") },
+        payloadRedactado: {
+          explicacion: redactAuditText(requireString(args, "explicacion")),
+        },
         creadoEn: runtime.ports.clock.now().toISOString(),
       });
       return { ok: true, documentId };

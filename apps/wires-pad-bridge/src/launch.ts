@@ -1,5 +1,7 @@
 import { exec as execCallback } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import fs from "node:fs/promises";
+import path from "node:path";
 import { promisify } from "node:util";
 import { assertPadLaunchAllowed, buildPadUrl, type PadLaunchArgs } from "./url.js";
 
@@ -43,6 +45,37 @@ export async function launchPad(
   return { url, launched: true };
 }
 
+/** Fila aprobada que el flujo de PAD lee del disco. */
+export interface PadInput {
+  readonly proposalId: string;
+  readonly contentHash: string;
+  readonly fila: Readonly<Record<string, string | number>>;
+}
+
+/**
+ * Escribe el archivo de entrada del flujo de forma atómica (tmp + rename) y
+ * validada: un archivo a medio escribir no debe poder registrar una compra.
+ */
+export async function writePadInputFile(
+  filePath: string,
+  input: PadInput,
+): Promise<void> {
+  if (input.proposalId.trim().length === 0) {
+    throw new Error("ERR_PAD_INPUT_INVALID: proposalId");
+  }
+  if (!/^[a-f0-9]{64}$/.test(input.contentHash)) {
+    throw new Error("ERR_PAD_INPUT_INVALID: contentHash");
+  }
+  if (typeof input.fila !== "object" || input.fila === null) {
+    throw new Error("ERR_PAD_INPUT_INVALID: fila");
+  }
+  const dir = path.dirname(filePath);
+  await fs.mkdir(dir, { recursive: true });
+  const tmp = path.join(dir, `.${path.basename(filePath)}.${randomUUID()}.tmp`);
+  await fs.writeFile(tmp, JSON.stringify(input, null, 2), "utf8");
+  await fs.rename(tmp, filePath);
+}
+
 export interface PadResultFile {
   readonly ok: boolean;
   readonly runId: string | null;
@@ -54,8 +87,20 @@ export interface PadResultFile {
 /**
  * Lee el archivo de resultado que deja el flujo de PAD.
  * Acepta los dos formatos documentados: `{ ok: boolean }` y `{ estado: "OK" }`.
+ * Con `allowedDir`, la ruta queda confinada a ese directorio.
  */
-export async function readPadResult(filePath: string): Promise<PadResultFile> {
+export async function readPadResult(
+  filePath: string,
+  allowedDir?: string,
+): Promise<PadResultFile> {
+  if (allowedDir !== undefined) {
+    const base = path.resolve(allowedDir);
+    const target = path.resolve(filePath);
+    const relative = path.relative(base, target);
+    if (relative.startsWith("..") || path.isAbsolute(relative)) {
+      throw new Error("ERR_PAD_PATH_OUTSIDE");
+    }
+  }
   const raw = await fs.readFile(filePath, "utf8");
   const parsed: unknown = JSON.parse(raw);
   if (typeof parsed !== "object" || parsed === null) {

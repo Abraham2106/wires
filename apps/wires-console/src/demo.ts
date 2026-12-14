@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { createOfflineRuntime } from "@wires/wires-core";
+import { createOfflineRuntime, rebuildFiscalContent } from "@wires/wires-core";
 
 /**
  * Demo de extremo a extremo offline: ingesta → reglas → propuesta → compuerta
@@ -24,7 +24,7 @@ console.log(`estado: ${ingest.estado}`);
 for (const rule of ingest.reglas) {
   console.log(`  ${rule.ok ? "✓" : "✗"} ${rule.regla}: ${rule.detalle}`);
 }
-if (document === null || proposal === null) {
+if (document === null || proposal === null || document.invoice === null) {
   throw new Error("la demo esperaba una propuesta");
 }
 
@@ -50,9 +50,17 @@ const allowed = await runtime.gate.check(proposal.id);
 console.log(JSON.stringify(allowed));
 
 step("5. Editar después de aprobar: la aprobación vieja muere");
+const fiscal = rebuildFiscalContent(
+  document.invoice,
+  "ACCEPT",
+  "6-1-02",
+  runtime.numeroConsecutivoReceptor,
+  "La cuenta correcta es 6-1-02",
+);
 const edited = await runtime.gate.editProposal(proposal.id, {
   cuentaContable: "6-1-02",
   motivo: "La cuenta correcta es 6-1-02",
+  ...fiscal,
 });
 const afterEdit = await runtime.gate.check(proposal.id);
 console.log(`nueva versión: ${edited.version} hash ${edited.contentHash}`);

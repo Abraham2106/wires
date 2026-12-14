@@ -35,10 +35,10 @@ function escapeXml(value: string): string {
 /**
  * Borrador del Mensaje Receptor 4.4.
  *
- * IMPORTANTE: esto es una plantilla de desarrollo para el simulador y el
- * sandbox de Hacienda, NO un documento certificado. Antes de usarla de verdad
- * hay que generarla con `buildMensajeReceptorXml` del SDK oficial y probarla
- * contra el sandbox con la numeración consecutiva que asigne la pyme.
+ * IMPORTANTE: es una plantilla de desarrollo para el simulador y el sandbox,
+ * NO un documento certificado. En producción se genera con
+ * `buildMensajeReceptorXml` del SDK oficial y se prueba contra el sandbox con
+ * la numeración consecutiva que asigne la pyme.
  */
 export function buildMensajeReceptorXml(input: MensajeReceptorInput): string {
   const detalle =
@@ -58,32 +58,24 @@ export function buildMensajeReceptorXml(input: MensajeReceptorInput): string {
 </MensajeReceptor>`;
 }
 
-export interface ProposalDraft {
-  readonly action: "ACCEPT" | "PARTIAL" | "REJECT";
-  readonly motivo: string;
-  readonly mensajeReceptorXml: string | null;
-  readonly filaLibro: {
-    fecha: string;
-    emisor: string;
-    cedulaEmisor: string;
-    clave: string;
-    tipoDocumento: string;
-    cuentaContable: string;
-    subtotal: number;
-    impuesto: number;
-    total: number;
-    moneda: "CRC" | "USD";
-  } | null;
-  readonly explicacionAgente: string;
+export type ProposalAction = "ACCEPT" | "PARTIAL" | "REJECT";
+
+export function mensajeCodeForAction(action: ProposalAction): 1 | 2 | 3 {
+  return action === "ACCEPT" ? 1 : action === "PARTIAL" ? 2 : 3;
 }
 
-export interface BuildProposalDraftInput {
-  readonly invoice: ParsedInvoice;
-  readonly reglas: readonly RuleLike[];
-  readonly cuentaContable: string;
-  readonly numeroConsecutivoReceptor: string;
-  readonly cabysDescripcion?: string;
-}
+export type FilaLibroDraft = {
+  fecha: string;
+  emisor: string;
+  cedulaEmisor: string;
+  clave: string;
+  tipoDocumento: string;
+  cuentaContable: string;
+  subtotal: number;
+  impuesto: number;
+  total: number;
+  moneda: "CRC" | "USD";
+};
 
 function toLedgerNumber(decimal: string): number {
   // Conserva 2 decimales sin arrastrar errores de coma flotante.
@@ -100,6 +92,83 @@ export function formatMoney(decimal: string, moneda: "CRC" | "USD"): string {
   })}`;
 }
 
+/** Mensaje Receptor coherente con la acción elegida. */
+export function buildMensajeReceptorForInvoice(
+  invoice: ParsedInvoice,
+  action: ProposalAction,
+  numeroConsecutivoReceptor: string,
+  detalleMensaje?: string,
+): string {
+  return buildMensajeReceptorXml({
+    clave: invoice.clave,
+    cedulaEmisor: invoice.emisor.numeroIdentificacion,
+    fechaEmisionDoc: invoice.fechaEmision,
+    mensaje: mensajeCodeForAction(action),
+    montoTotalImpuesto: invoice.resumen.totalImpuesto,
+    totalFactura: invoice.resumen.totalComprobante,
+    cedulaReceptor: invoice.receptor.numeroIdentificacion,
+    numeroConsecutivoReceptor,
+    ...(detalleMensaje === undefined ? {} : { detalleMensaje }),
+  });
+}
+
+/** Fila del libro coherente con la cuenta contable elegida. */
+export function buildFilaLibro(
+  invoice: ParsedInvoice,
+  cuentaContable: string,
+): FilaLibroDraft {
+  return {
+    fecha: invoice.fechaEmision.slice(0, 10),
+    emisor: invoice.emisor.nombre,
+    cedulaEmisor: invoice.emisor.numeroIdentificacion,
+    clave: invoice.clave,
+    tipoDocumento: invoice.tipoComprobante,
+    cuentaContable,
+    subtotal: toLedgerNumber(invoice.resumen.totalVentaNeta),
+    impuesto: toLedgerNumber(invoice.resumen.totalImpuesto),
+    total: toLedgerNumber(invoice.resumen.totalComprobante),
+    moneda: invoice.resumen.codigoMoneda,
+  };
+}
+
+/**
+ * Rehace los artefactos fiscales cuando una persona cambia la acción o la
+ * cuenta. Sin esto se aprobaría un hash con un Mensaje Receptor viejo.
+ */
+export function rebuildFiscalContent(
+  invoice: ParsedInvoice,
+  action: ProposalAction,
+  cuentaContable: string,
+  numeroConsecutivoReceptor: string,
+  motivo?: string,
+): { mensajeReceptorXml: string; filaLibro: FilaLibroDraft } {
+  return {
+    mensajeReceptorXml: buildMensajeReceptorForInvoice(
+      invoice,
+      action,
+      numeroConsecutivoReceptor,
+      action === "REJECT" ? motivo?.slice(0, 180) : undefined,
+    ),
+    filaLibro: buildFilaLibro(invoice, cuentaContable),
+  };
+}
+
+export interface ProposalDraft {
+  readonly action: ProposalAction;
+  readonly motivo: string;
+  readonly mensajeReceptorXml: string | null;
+  readonly filaLibro: FilaLibroDraft | null;
+  readonly explicacionAgente: string;
+}
+
+export interface BuildProposalDraftInput {
+  readonly invoice: ParsedInvoice;
+  readonly reglas: readonly RuleLike[];
+  readonly cuentaContable: string;
+  readonly numeroConsecutivoReceptor: string;
+  readonly cabysDescripcion?: string;
+}
+
 /**
  * Arma la propuesta a partir del resultado determinista de las reglas.
  * El agente explica, pero la acción la deciden las reglas.
@@ -109,59 +178,26 @@ export function buildProposalDraft(input: BuildProposalDraftInput): ProposalDraf
   const failed = reglas.filter((r) => !r.ok);
   const onlyTotalsFailed = failed.length === 1 && failed[0]?.regla === "R5";
 
-  let action: ProposalDraft["action"];
-  let mensaje: 1 | 2 | 3;
+  let action: ProposalAction;
   let motivo: string;
   if (failed.length === 0) {
     action = "ACCEPT";
-    mensaje = 1;
     motivo = "R1-R8 en verde: factura válida para aceptación total";
   } else if (onlyTotalsFailed) {
     action = "PARTIAL";
-    mensaje = 2;
     motivo = `Aceptación parcial: totales no cuadran (${failed[0]?.detalle ?? "R5"})`;
   } else {
     action = "REJECT";
-    mensaje = 3;
     motivo = `Rechazo: ${failed.map((r) => `${r.regla} ${r.detalle}`).join("; ")}`;
   }
 
-  const mensajeReceptorXml =
-    action === "REJECT"
-      ? buildMensajeReceptorXml({
-          clave: invoice.clave,
-          cedulaEmisor: invoice.emisor.numeroIdentificacion,
-          fechaEmisionDoc: invoice.fechaEmision,
-          mensaje,
-          montoTotalImpuesto: invoice.resumen.totalImpuesto,
-          totalFactura: invoice.resumen.totalComprobante,
-          cedulaReceptor: invoice.receptor.numeroIdentificacion,
-          numeroConsecutivoReceptor: input.numeroConsecutivoReceptor,
-          detalleMensaje: motivo.slice(0, 180),
-        })
-      : buildMensajeReceptorXml({
-          clave: invoice.clave,
-          cedulaEmisor: invoice.emisor.numeroIdentificacion,
-          fechaEmisionDoc: invoice.fechaEmision,
-          mensaje,
-          montoTotalImpuesto: invoice.resumen.totalImpuesto,
-          totalFactura: invoice.resumen.totalComprobante,
-          cedulaReceptor: invoice.receptor.numeroIdentificacion,
-          numeroConsecutivoReceptor: input.numeroConsecutivoReceptor,
-        });
-
-  const filaLibro: ProposalDraft["filaLibro"] = {
-    fecha: invoice.fechaEmision.slice(0, 10),
-    emisor: invoice.emisor.nombre,
-    cedulaEmisor: invoice.emisor.numeroIdentificacion,
-    clave: invoice.clave,
-    tipoDocumento: invoice.tipoComprobante,
-    cuentaContable: input.cuentaContable,
-    subtotal: toLedgerNumber(invoice.resumen.totalVentaNeta),
-    impuesto: toLedgerNumber(invoice.resumen.totalImpuesto),
-    total: toLedgerNumber(invoice.resumen.totalComprobante),
-    moneda: invoice.resumen.codigoMoneda,
-  };
+  const { mensajeReceptorXml, filaLibro } = rebuildFiscalContent(
+    invoice,
+    action,
+    input.cuentaContable,
+    input.numeroConsecutivoReceptor,
+    motivo,
+  );
 
   const cabys = input.cabysDescripcion
     ? ` Servicio principal: ${input.cabysDescripcion}.`

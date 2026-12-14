@@ -1,6 +1,7 @@
 export * from "./cr-id.js";
 export * from "./audit-chain.js";
 export * from "./hash.js";
+export * from "./keyed-lock.js";
 export * from "./money.js";
 export * from "./redact.js";
 export * from "./untrusted.js";

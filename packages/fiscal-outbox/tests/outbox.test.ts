@@ -113,7 +113,9 @@ describe("outbox fiscal", () => {
       },
       { store, gate: runtime.gate },
     );
-    await runtime.gate.editProposal(proposal.id, { cuentaContable: "6-1-77" });
+    await runtime.gate.editProposal(proposal.id, {
+      explicacionAgente: "cambio posterior a la aprobación",
+    });
     const outcome = await processNextOutboxItem({ store, gate: runtime.gate, delivery });
     expect(outcome).toMatchObject({ kind: "cancelled" });
     expect(deliveries).toHaveLength(0);

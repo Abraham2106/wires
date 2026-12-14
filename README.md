@@ -5,8 +5,12 @@ Hacienda 4.4), la revisa con reglas deterministas, propone el registro contable 
 el Mensaje Receptor, y **no ejecuta nada hasta que una persona aprueba el
 contenido exacto**.
 
-> Nace del spec [Cuadra](../spec-bot-rpa.md) ("cuadra" era un placeholder). La
-> arquitectura reutiliza patrones de [Quimera](https://github.com/Abraham2106/quimera).
+**[Resumen de portafolio · RPA y agentes](docs/wires/resumen-portafolio.md)** ·
+[Banner SVG en HTML](docs/wires/banner.html) · [Ingesta HTTP](docs/wires/ingest.md) ·
+[Proceso](docs/wires/proceso.md) · [Guía de excepciones](docs/wires/runbook.md)
+
+La demo usa XML sintético y servicios simulados. El diseño original (Cuadra)
+reutiliza patrones de [Quimera](https://github.com/Abraham2106/quimera).
 
 ## Estado actual
 
@@ -26,6 +30,8 @@ Implementado y verificado con pruebas offline:
   herramienta y modelo mock determinista.
 - `@wires/console`: API local en `127.0.0.1:8790` y consola web para aprobar,
   editar y rechazar propuestas.
+- `@wires/fiscal-outbox`: cola en memoria con control de aprobación, deduplicación
+  y reintentos probados con entregas simuladas.
 - `@wires/pad-bridge`: constructor de la URL `ms-powerautomate:` y lectura del
   archivo de resultado (solo Windows para lanzar).
 
@@ -40,7 +46,8 @@ Requiere Node.js 22+ y pnpm 10 (`corepack enable`).
 
 ```sh
 corepack pnpm install
-corepack pnpm test      # 123+ pruebas offline
+corepack pnpm test      # pruebas offline
+corepack pnpm typecheck # comprobación de tipos del monorepo
 corepack pnpm demo      # flujo completo: ingesta → propuesta → compuerta → auditoría
 corepack pnpm dev:console  # consola en http://127.0.0.1:8790
 corepack pnpm dev:mcp      # servidor MCP stdio
@@ -56,6 +63,9 @@ corepack pnpm dev:agent    # bucle del agente sobre un fixture
         ├── @wires/mcp       herramientas MCP (solo lectura y borradores)
         ├── @wires/agent     bucle del agente (nunca toca DB ni Hacienda directo)
         └── @wires/console   API local + UI de aprobación
+
+@wires/fiscal-outbox     cola de salida fiscal con entrega simulada
+@wires/pad-bridge        puente local para Power Automate Desktop
 ```
 
 Dirección de dependencias: `core ← approval-gate/wires-core ← apps`. Ningún
@@ -84,5 +94,4 @@ suben hashes, etiquetas y métricas. Nunca se commitean `.env`, certificados
 
 Esto es un proyecto de desarrollo: **no** es certificación oficial del
 Ministerio de Hacienda, ni de UiPath, ni de Microsoft. Pasar las pruebas del
-simulador no constituye aceptación fiscal. Ver `SECURITY.md` cuando exista y
-`docs/wires/seguridad.md` para el modelo de amenaza.
+simulador no constituye aceptación fiscal. Ver el [modelo de amenazas](docs/wires/seguridad.md).

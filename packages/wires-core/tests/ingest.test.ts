@@ -46,6 +46,18 @@ describe("IngestService", () => {
     expect(result.estado).toBe("EXCEPCION");
   });
 
+  it("dos ingestas concurrentes de la misma clave crean un solo documento", async () => {
+    const { service, store } = setup();
+    const xml = fixtureXml("synthetic-valid-baseline.xml");
+    const [a, b] = await Promise.all([
+      service.ingest({ tenantId: TENANT_ID, xml }),
+      service.ingest({ tenantId: TENANT_ID, xml }),
+    ]);
+    const estados = [a.estado, b.estado].sort();
+    expect(estados).toEqual(["DUPLICADO", "EN_REVISION"]);
+    expect(await store.listPending(TENANT_ID)).toHaveLength(1);
+  });
+
   it("marca duplicado al reingestar la misma clave", async () => {
     const { service } = setup();
     const xml = fixtureXml("synthetic-valid-baseline.xml");

@@ -1,5 +1,10 @@
 import { randomUUID } from "node:crypto";
-import type { AuditEventInput } from "@wires/core";
+import { KeyedLock, sha256Hex, type AuditEventInput } from "@wires/core";
+
+/** Seudónimo estable para correlacionar sin guardar PII en la bitácora. */
+function pseudonym(value: string): string {
+  return sha256Hex(value).slice(0, 16);
+}
 import {
   parseIncomingInvoice,
   scanSuspiciousContent,
@@ -42,32 +47,31 @@ export interface IngestDeps {
 /**
  * Ingesta: barrera de seguridad, parseo puro, reglas R1..R8 y persistencia.
  * No envía nada a Hacienda ni lanza Power Automate: eso cuelga de la compuerta.
+ *
+ * La sección crítica se serializa por tenant+clave dentro del proceso; en
+ * Postgres el índice único (tenant_id, clave) es la barrera entre procesos.
  */
 export class IngestService {
+  private readonly locks = new KeyedLock();
+
   constructor(private readonly deps: IngestDeps) {}
 
   async ingest(request: IngestRequest): Promise<IngestResult> {
     const securityFlags = scanSuspiciousContent(request.xml);
-    const now = this.deps.ports.clock.now();
 
     let invoice;
     try {
       invoice = parseIncomingInvoice(request.xml);
     } catch (err: unknown) {
-      const motivo =
-        err instanceof XmlIngestError ? err.code : "ERR_XML_UNKNOWN";
+      const motivo = err instanceof XmlIngestError ? err.code : "ERR_XML_UNKNOWN";
       await this.audit({
         tenantId: request.tenantId,
         documentId: null,
         tipo: "DOCUMENT_RECEIVED",
         actorType: "SYSTEM",
         actorId: "ingest",
-        payloadRedactado: {
-          resultado: "ARCHIVADO",
-          motivo,
-          securityFlags,
-        },
-        creadoEn: now.toISOString(),
+        payloadRedactado: { resultado: "ARCHIVADO", motivo, securityFlags },
+        creadoEn: this.deps.ports.clock.now().toISOString(),
       });
       return {
         estado: "ARCHIVADO",
@@ -79,6 +83,17 @@ export class IngestService {
       };
     }
 
+    return this.locks.run(`${request.tenantId}:${invoice.clave}`, () =>
+      this.processParsed(request, invoice, securityFlags),
+    );
+  }
+
+  private async processParsed(
+    request: IngestRequest,
+    invoice: Awaited<ReturnType<typeof parseIncomingInvoice>>,
+    securityFlags: string[],
+  ): Promise<IngestResult> {
+    const now = this.deps.ports.clock.now();
     const existing = await this.deps.store.findByClave(request.tenantId, invoice.clave);
     if (existing !== null) {
       await this.audit({
@@ -87,16 +102,17 @@ export class IngestService {
         tipo: "EXCEPTION_RAISED",
         actorType: "RULE",
         actorId: "R4",
-        payloadRedactado: { motivo: "clave duplicada", clave: invoice.clave },
+        payloadRedactado: {
+          motivo: "clave duplicada",
+          clavePseudonimo: pseudonym(invoice.clave),
+        },
         creadoEn: now.toISOString(),
       });
       return {
         estado: "DUPLICADO",
         documentId: existing.id,
         clave: invoice.clave,
-        reglas: [
-          { regla: "R4", ok: false, detalle: "clave ya registrada" },
-        ],
+        reglas: [{ regla: "R4", ok: false, detalle: "clave ya registrada" }],
         securityFlags,
         motivo: "DUPLICATE_CLAVE",
       };
@@ -120,7 +136,7 @@ export class IngestService {
         actorId: "ingest",
         payloadRedactado: {
           resultado: "ERROR_SISTEMA",
-          clave: invoice.clave,
+          clavePseudonimo: pseudonym(invoice.clave),
           reglas: reglas.filter((r) => r.sistema === true).map((r) => r.regla),
         },
         creadoEn: now.toISOString(),
@@ -186,9 +202,8 @@ export class IngestService {
       actorType: "ROBOT",
       actorId: request.fuente === "gmail" ? "uipath-ingesta" : "manual",
       payloadRedactado: {
-        clave: invoice.clave,
-        emisor: invoice.emisor.numeroIdentificacion,
-        total: invoice.resumen.totalComprobante,
+        clavePseudonimo: pseudonym(invoice.clave),
+        emisorPseudonimo: pseudonym(invoice.emisor.numeroIdentificacion),
         moneda: invoice.resumen.codigoMoneda,
         estado,
         reglas: reglas.map((r) => ({ regla: r.regla, ok: r.ok })),
@@ -211,13 +226,7 @@ export class IngestService {
       });
     }
 
-    return {
-      estado,
-      documentId,
-      clave: invoice.clave,
-      reglas,
-      securityFlags,
-    };
+    return { estado, documentId, clave: invoice.clave, reglas, securityFlags };
   }
 
   private async audit(draft: AuditEventInput & { creadoEn: string }): Promise<void> {

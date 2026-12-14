@@ -6,11 +6,8 @@ export const ALLOWED_FIELDS_BY_TOOL = {
   "invoice.get": [
     "documentId",
     "estado",
-    "emisor",
-    "receptor",
     "fechaEmision",
     "resumen",
-    "lineas",
     "reglas",
     "deadlineAt",
   ],
@@ -26,12 +23,38 @@ export function filterAllowedFields(
   tool: ToolName,
   payload: Record<string, unknown>,
 ): Record<string, unknown> {
+  if (!Object.hasOwn(ALLOWED_FIELDS_BY_TOOL, tool)) return {};
   const allowed = ALLOWED_FIELDS_BY_TOOL[tool];
   const out: Record<string, unknown> = {};
   for (const field of allowed) {
-    if (field in payload) {
-      out[field] = payload[field];
+    if (!Object.hasOwn(payload, field)) continue;
+    const value = payload[field];
+    if (field === "resumen") {
+      if (!isRecord(value)) continue;
+      out[field] = pickScalars(value, [
+        "totalVentaNeta", "totalImpuesto", "totalComprobante", "codigoMoneda",
+      ]);
+    } else if (field === "reglas") {
+      if (!Array.isArray(value)) continue;
+      out[field] = value.filter(isRecord).map((rule) => pickScalars(rule, ["regla", "ok"]));
+    } else if (isScalar(value)) {
+      out[field] = value;
     }
   }
   return out;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isScalar(value: unknown): boolean {
+  return value === null || ["string", "boolean", "number"].includes(typeof value);
+}
+
+function pickScalars(record: Record<string, unknown>, keys: readonly string[]) {
+  return Object.fromEntries(
+    keys.filter((key) => Object.hasOwn(record, key) && isScalar(record[key]))
+      .map((key) => [key, record[key]]),
+  );
 }

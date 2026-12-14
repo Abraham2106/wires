@@ -30,13 +30,13 @@ case_id,clave_sha256,accion_esperada,cuenta_contable,cabys,motivo,fecha_etiqueta
 | --- | --- |
 | `case_id` | Identificador del caso. Reales: `real-<n>` o el prefijo del hash. Sintéticos: **siempre** empiezan con `synthetic-`. |
 | `clave_sha256` | SHA-256 de la clave del comprobante (o del identificador del caso). **Nunca** la clave en claro. |
-| `accion_esperada` | `ACCEPT`, `PARTIAL` o `REJECT`. |
+| `accion_esperada` | `ACCEPT`, `PARTIAL` o `REJECT`; `NO_RESPONDER` cuando no debe emitirse Mensaje Receptor (duplicado, receptor ajeno). |
 | `cuenta_contable` | Cuenta que un humano considera correcta. |
 | `cabys` | Código CABYS esperado (13 dígitos) cuando aplique. |
 | `motivo` | Explicación corta y sin datos personales. |
 | `fecha_etiqueta` | Fecha ISO 8601 (`AAAA-MM-DD`) en que se etiquetó. |
 
-Las filas del archivo son **sintéticas de ejemplo**; los valores de cuenta contable y CABYS son ilustrativos y no una recomendación contable.
+Las filas actuales corresponden a los XML sintéticos de `synthetic/` (una por archivo, `case_id` = nombre del archivo) y están marcadas como sintéticas; los valores de cuenta contable y CABYS son ilustrativos y no una recomendación contable. `clave_sha256` es un seudónimo verificable de la clave, no anonimización: no se comparte fuera del equipo.
 
 ## Reglas de privacidad
 

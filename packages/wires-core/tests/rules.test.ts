@@ -57,7 +57,7 @@ describe("reglas R1-R8", () => {
   it("R5 detecta totales descuadrados sin coma flotante", async () => {
     const results = await evaluate({}, "synthetic-total-mismatch.xml");
     expect(byName(results, "R5")?.ok).toBe(false);
-    expect(byName(results, "R5")?.detalle).toMatch(/descuadre/);
+    expect(byName(results, "R5")?.detalle).toMatch(/≠ Total/);
   });
 
   it("R6 falla si Hacienda la rechazó", async () => {

@@ -31,7 +31,7 @@ describe("bucle del agente", () => {
     expect(verdict.allowed).toBe(false); // sin aprobación humana
   });
 
-  it("propone REJECT y explica la excepción cuando una regla falla", async () => {
+  it("propone PARTIAL y explica la excepción cuando solo falla R5", async () => {
     const { result } = await setup("synthetic-total-mismatch.xml");
     expect(result.action).toBe("PARTIAL"); // solo R5
     expect(result.toolsUsed).toContain("exception.explain");
@@ -58,9 +58,26 @@ describe("bucle del agente", () => {
       emisor: { nombre: "A", numeroIdentificacion: "1" },
       rawXml: "<xml/>",
     });
-    expect(filtered).toEqual({
-      documentId: "x",
-      emisor: { nombre: "A", numeroIdentificacion: "1" },
+    expect(filtered).toEqual({ documentId: "x" });
+  });
+
+  it("limita campos anidados y excluye propiedades heredadas", () => {
+    const payload = Object.assign(Object.create({ estado: "heredado" }), {
+      resumen: { codigoMoneda: "CRC", clave: "privada", totalImpuesto: { xml: "x" } },
+      reglas: [{ regla: "R5", ok: false, detalle: "texto externo" }],
+      lineas: [{ detalle: "texto externo" }],
+      receptor: { numeroIdentificacion: "1" },
     });
+    expect(filterAllowedFields("invoice.get", payload)).toEqual({
+      resumen: { codigoMoneda: "CRC" },
+      reglas: [{ regla: "R5", ok: false }],
+    });
+  });
+
+  it("separa los permisos de las herramientas auxiliares", () => {
+    const data = { cuenta: "6", impuesto: 13, deadlineAt: "2026-12-01", xml: "x" };
+    expect(filterAllowedFields("ledger.suggest_account", data)).toEqual({ cuenta: "6" });
+    expect(filterAllowedFields("cabys.lookup", data)).toEqual({ impuesto: 13 });
+    expect(filterAllowedFields("deadline.check", data)).toEqual({ deadlineAt: "2026-12-01" });
   });
 });

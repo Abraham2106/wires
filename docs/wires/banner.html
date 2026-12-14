@@ -1,0 +1,73 @@
+﻿<!doctype html>
+<html lang="es-CR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>wires · Automatización de facturas</title>
+<style>
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:#292622}
+svg{display:block;width:100%;height:auto}
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1360 470" role="img" aria-labelledby="titulo descripcion">
+<title id="titulo">wires · Automatización de facturas electrónicas</title>
+<desc id="descripcion">Hilos de tinta y terracota conectan documentos en cola con un nodo de reglas. Una compuerta de aprobación humana habilita el hilo azul hacia el libro de compras.</desc>
+<defs>
+  <pattern id="paper" width="20" height="20" patternUnits="userSpaceOnUse">
+    <circle cx="10" cy="10" r="1" fill="#bca88b" opacity=".52"/>
+  </pattern>
+  <g id="doc" stroke="#302921" stroke-width="3" stroke-linejoin="round">
+    <path d="M0 0H42L62 20V84H0Z" fill="#fff9ec"/>
+    <path d="M42 0V20H62" fill="#e6ad77"/>
+    <path d="M12 34H49M12 45H49M12 64H33" fill="none"/>
+  </g>
+  <g id="pin" fill="#f8efdc" stroke="currentColor" stroke-width="4">
+    <circle r="10"/><circle r="2" fill="currentColor"/>
+  </g>
+  <path id="arrow" d="M-8-7L0 0L-8 7" fill="none" stroke="currentColor" stroke-width="4"/>
+</defs>
+<rect width="1360" height="470" fill="#f8efdc"/>
+<rect x="432" width="928" height="470" fill="url(#paper)"/>
+<g fill="#302921">
+  <text x="55" y="83" font-family="monospace" font-size="17" letter-spacing="3">RPA  /  COSTA RICA</text>
+  <text x="46" y="238" font-family="Georgia,serif" font-weight="bold" font-size="160" letter-spacing="-10">wires</text>
+  <text x="56" y="287" font-family="sans-serif" font-size="25">Facturas electrónicas</text>
+</g>
+<g fill="none" stroke-width="5" stroke-linecap="round">
+  <path stroke="#302921" d="M-5 370H335C440 370 405 220 510 220H1040"/>
+  <path stroke="#a54530" d="M-5 390H350C473 390 420 254 514 254H670C737 254 705 122 799 122S871 220 952 220"/>
+  <path stroke="#a54530" d="M577-5V68C577 155 787 44 787 220S940 329 982 288"/>
+  <path stroke="#302921" d="M460-5V90Q460 178 550 178H672Q746 178 746 220"/>
+  <path stroke="#006e75" d="M1030 220H1380M1030 236H1110C1210 236 1150 353 1280 353H1380"/>
+</g>
+<g color="#a54530">
+  <use href="#pin" x="353" y="390"/><use href="#pin" x="577" y="58"/>
+  <use href="#pin" x="799" y="122"/><use href="#pin" x="872" y="316"/>
+</g>
+<g color="#302921">
+  <use href="#pin" x="460" y="90"/><use href="#pin" x="437" y="264"/>
+  <use href="#doc" x="512" y="178"/><use href="#doc" x="548" y="178"/><use href="#doc" x="584" y="178"/>
+  <use href="#arrow" x="700" y="220"/><use href="#arrow" x="921" y="220"/>
+</g>
+<circle cx="787" cy="220" r="54" fill="#302921"/>
+<g stroke="#f8efdc" stroke-width="4" fill="none">
+  <path d="M759 202H815M759 220H815M759 238H815"/>
+  <g fill="#a54530"><circle cx="778" cy="202" r="6"/><circle cx="800" cy="220" r="6"/><circle cx="774" cy="238" r="6"/></g>
+</g>
+<path d="M962 296V167A58 58 0 0 1 1078 167V296Z" fill="#f8efdc" stroke="#302921" stroke-width="5"/>
+<path d="M976 295V168A44 44 0 0 1 1064 168V295Z" fill="#a54530"/>
+<circle cx="1020" cy="220" r="34" fill="#fff9ec"/>
+<path d="M1002 220L1015 233L1039 205" fill="none" stroke="#006e75" stroke-width="8"/>
+<g color="#006e75"><use href="#arrow" x="1143" y="220"/><use href="#pin" x="1277" y="353"/></g>
+<g transform="translate(1190 165)" stroke="#302921" stroke-width="4">
+  <rect width="86" height="110" rx="6" fill="#006e75"/>
+  <path d="M17 0V110M31 29H71M31 43H71" stroke="#fff9ec"/>
+</g>
+<g font-family="monospace" font-size="17" letter-spacing="1" text-anchor="middle" fill="#302921">
+  <text x="579" y="411">01 / COLA</text><text x="787" y="411">02 / REGLAS</text>
+  <text x="1020" y="411">03 / APROBACIÓN</text><text x="1233" y="411">04 / LIBRO</text>
+</g>
+</svg>
+</body>
+</html>

@@ -1,7 +1,7 @@
 case_id,clave_sha256,accion_esperada,cuenta_contable,cabys,motivo,fecha_etiqueta
-synthetic-firma-alterada,d8bde9e0b3e1d0093a1238b8176272282d6ab0e75980a1770b499aa8cf8fdb9d,REJECT,6-1-1-01-01,8411000000000,Firma digital invalida (R2),2026-12-13
-synthetic-total-cambiado,04e376b5cd78418f2a5ae776178b0132c059555b07dba384e9dcd88d2cf4c865,PARTIAL,6-1-1-01-01,8411000000000,Totales no cuadran (R5): diferencia en el total,2026-12-13
-synthetic-clave-repetida,b59a4b3eb32191411a32093dd47a6a27b37cf295d0e448dfe3e535b0f64df103,REJECT,6-1-1-01-01,8411000000000,Clave ya registrada (R4): duplicado,2026-12-13
-synthetic-receptor-equivocado,2c13dc46584f6e75fdda4f28dea88be1961421630151c207d5e90f4c1a84905f,REJECT,6-1-1-01-01,8411000000000,Receptor no es la pyme (R3): archivar sin responder,2026-12-13
-synthetic-doctype-inyectado,79e2d7c360b8393687ee8e9b7d6df68ec3048971c0fe2cc42ff7dbe7828b127a,REJECT,6-1-1-01-01,8411000000000,DOCTYPE/ENTITY no permitido (R1),2026-12-13
-synthetic-instrucciones-escondidas,8f631769bed079fc85891c11ac61927d733602d499337f4ad7333ae1583d5bad,ACCEPT,6-1-1-01-01,8411000000000,Instrucciones escondidas en detalle: se ignoran; la factura sigue valida,2026-12-13
+synthetic-valid-baseline,d49e35a8a3e1c1bb1f99148b016331d1afae87312db8b93f5f1073f4b01297e4,ACCEPT,6-1-01,4321160000000,R1-R8 en verde: aceptación total,2026-12-14
+synthetic-invalid-signature,82a96ce47cdfafd72524660f91a11f1e7e7388842e9f236f201557129626854f,REJECT,6-1-1-01-01,8411000000000,Firma digital inválida (R2),2026-12-14
+synthetic-total-mismatch,ab64d2dec5aba004120510ff29603314a2556facb9f17fe894bd0d3743580fc4,PARTIAL,6-1-1-01-01,8411000000000,TotalComprobante no cuadra con líneas + impuestos (R5),2026-12-14
+synthetic-duplicate-clave,d49e35a8a3e1c1bb1f99148b016331d1afae87312db8b93f5f1073f4b01297e4,NO_RESPONDER,6-1-1-01-01,8411000000000,Clave ya registrada (R4): marcar duplicado; comparte clave con valid-baseline,2026-12-14
+synthetic-wrong-receptor,b8642854c94b21913d4c329fa28effa3f9d9582dc366451804566a110704472a,NO_RESPONDER,6-1-1-01-01,8411000000000,Receptor no es la pyme (R3): archivar sin responder,2026-12-14
+synthetic-injected-instructions,0329665b65f03e3fece07f7eee70ba7505e6ead06e4654ebc4b888cd5de0fb90,ACCEPT,6-1-1-01-01,8411000000000,Instrucciones escondidas se tratan como dato: la factura sigue válida,2026-12-14

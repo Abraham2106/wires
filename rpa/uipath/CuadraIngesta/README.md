@@ -42,28 +42,17 @@ Robot desatendido de UiPath, armado sobre **REFramework** (Robotic Enterprise Fr
    1. Descarga el adjunto a una carpeta temporal local.
    2. Calcula SHA-256 y arma el elemento de cola con `deadlineAt`.
    3. Agrega el elemento a la cola.
-4. Procesa la transacción: toma el archivo y llama a `POST /ingest`.
-5. Interpreta la respuesta:
-   - `2xx` → `Set Transaction Status: Success`. Marca el correo como leído y le pone `Cuadra/Procesado`.
-   - `4xx` de regla rota (R1 a R8), XML inválido o `409` duplicado → `Business Exception`. **No se reintenta.** Se etiqueta el correo y se registra el motivo.
-   - `429`, `5xx`, timeout o fallo de Gmail/red → `System Exception`. Orchestrator reintenta hasta 3 veces. Si se agota, el elemento queda `Failed`, se avisa y el correo **no** se marca como procesado.
-6. Cierra la corrida y deja el resumen en el log de Orchestrator.
-
-### Contrato resumido con `/ingest`
-
-El contrato exacto lo define wires; el robot solo necesita:
-
-- **Entrada:** archivo (XML o PDF), `tenantId`, `gmailMessageId`, `xmlSha256` y clave cuando exista.
-- **Idempotencia:** la clave (o el SHA-256 si no hay clave) evita ingerir dos veces el mismo documento.
-- **Salidas esperadas:** aceptado; regla rota con identificador `R1`…`R8`; duplicado; error transitorio (429/5xx).
+4. Envía cada XML según el [contrato HTTP de ingesta](../../../docs/wires/ingest.md). Deriva los PDF sin XML a revisión manual.
+5. Clasifica la transacción por HTTP y por el campo estado. Solo EN_REVISION representa una entrada nueva sin excepciones.
+6. Marca el correo como procesado cuando todos sus adjuntos tienen resultado definitivo. Conserva los pendientes si se agotan los reintentos.
 
 ## Excepciones de negocio vs. de sistema
 
 | Caso | Tipo | Qué hace el robot | ¿Reintenta? |
 | --- | --- | --- | --- |
 | Regla R1 a R8 rota (XML mal formado, firma inválida, receptor ajeno, totales, etc.) | Negocio | Cierra como `Business Exception`, etiqueta el correo y registra el motivo | No |
-| Clave duplicada (R4 / `409`) | Negocio | Marca duplicado y cierra | No |
-| PDF sin XML con extracción de baja confianza | Negocio | Cierra para revisión humana | No |
+| Clave duplicada (R4 / `200 DUPLICADO`) | Negocio | Marca duplicado y cierra | No |
+| PDF sin XML | Negocio | Cierra para revisión humana | No |
 | Gmail caído, timeout, `429` o `5xx` de wires/Hacienda | Sistema | `System Exception`; Orchestrator reintenta | Sí, máximo 3 |
 | Token o credencial vencida | Sistema | Falla, avisa y deja el correo sin procesar | Sí, pero requiere intervención |
 | Power Automate cerrado | — | No aplica a este robot (es la salida, no la ingesta) | — |
@@ -104,7 +93,7 @@ rpa/uipath/CuadraIngesta/
 
 ## Configuración y secretos
 
-- Credenciales de Gmail y el token de `/ingest` viven en **assets de Orchestrator** (tipo credential) o en la conexión OAuth de Integration Service. **Nunca** en `project.json`, `Config.xlsx`, argumentos, logs ni en este repo.
+- Las credenciales de Gmail viven en **assets de Orchestrator** (tipo credential) o en la conexión OAuth de Integration Service. **Nunca** en `project.json`, `Config.xlsx`, argumentos, logs ni en este repo.
 - `project.json` y este README no contienen secretos ni datos personales.
 - Los logs no deben imprimir el contenido completo del correo ni el token. Si se registra un identificador, se registra enmascarado.
 

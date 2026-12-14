@@ -50,7 +50,11 @@ describe("ApprovalGate", () => {
       actor: "ana",
       justificacion: "Aprobada versión 1",
     });
-    const edited = await gate.editProposal(proposal.id, { cuentaContable: "6-1-02" });
+    const edited = await gate.editProposal(proposal.id, {
+      cuentaContable: "6-1-02",
+      mensajeReceptorXml: proposal.mensajeReceptorXml,
+      filaLibro: proposal.filaLibro,
+    });
     expect(edited.version).toBe(2);
     expect(edited.contentHash).not.toBe(proposal.contentHash);
 
@@ -69,7 +73,11 @@ describe("ApprovalGate", () => {
       actor: "ana",
       justificacion: "Aprobada versión 1",
     });
-    await gate.editProposal(proposal.id, { cuentaContable: "6-1-02" });
+    await gate.editProposal(proposal.id, {
+      cuentaContable: "6-1-02",
+      mensajeReceptorXml: proposal.mensajeReceptorXml,
+      filaLibro: proposal.filaLibro,
+    });
     const verdict = await gate.check(proposal.id);
     expect(verdict.allowed).toBe(false);
     // El hash aprobado ya no es el de la propuesta vigente.
@@ -78,7 +86,11 @@ describe("ApprovalGate", () => {
 
   it("no permite aprobar una versión vieja después de editar", async () => {
     const { gate, proposal } = await setup();
-    await gate.editProposal(proposal.id, { cuentaContable: "6-1-02" });
+    await gate.editProposal(proposal.id, {
+      cuentaContable: "6-1-02",
+      mensajeReceptorXml: proposal.mensajeReceptorXml,
+      filaLibro: proposal.filaLibro,
+    });
     await expect(
       gate.decide({
         proposalId: proposal.id,
@@ -87,6 +99,16 @@ describe("ApprovalGate", () => {
         justificacion: "apruebo la vieja",
       }),
     ).rejects.toThrow("ERR_GATE_SUPERSEDED_PROPOSAL");
+  });
+
+  it("no permite un cambio fiscal sin regenerar Mensaje Receptor y fila", async () => {
+    const { gate, proposal } = await setup();
+    await expect(
+      gate.editProposal(proposal.id, { cuentaContable: "6-1-02" }),
+    ).rejects.toThrow("ERR_GATE_FISCAL_CONTENT_STALE");
+    await expect(
+      gate.editProposal(proposal.id, { action: "REJECT" }),
+    ).rejects.toThrow("ERR_GATE_FISCAL_CONTENT_STALE");
   });
 
   it("exige actor y justificación", async () => {

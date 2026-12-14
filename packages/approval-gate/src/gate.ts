@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import {
   ApprovalSchema,
+  KeyedLock,
   ProposalContentSchema,
   ProposalSchema,
   sha256CanonicalJson,
@@ -17,29 +18,6 @@ import type { ApprovalStore } from "./store.js";
 const INVISIBLE_CHARS_RE = /[\u200B-\u200D\uFEFF]/g;
 const ACTOR_MAX = 256;
 const JUSTIFICATION_MAX = 2000;
-
-/** Serializa operaciones por documento dentro del proceso. */
-class KeyedLock {
-  private readonly chains = new Map<string, Promise<void>>();
-
-  async run<T>(key: string, fn: () => Promise<T>): Promise<T> {
-    const previous = this.chains.get(key) ?? Promise.resolve();
-    let release!: () => void;
-    const current = new Promise<void>((resolve) => {
-      release = resolve;
-    });
-    this.chains.set(key, previous.then(() => current));
-    await previous;
-    try {
-      return await fn();
-    } finally {
-      release();
-      if (this.chains.get(key) === current) {
-        this.chains.delete(key);
-      }
-    }
-  }
-}
 
 /**
  * Compuerta de aprobación atada al contenido exacto.
@@ -127,6 +105,19 @@ export class ApprovalGate {
     return this.locks.run(initial.documentId, async () => {
       const current = await this.requireProposal(proposalId);
       await this.assertLatest(current);
+
+      // Un cambio fiscal (acción o cuenta) sin regenerar Mensaje Receptor y
+      // fila del libro dejaría un hash aprobado con contenido contradictorio.
+      const fiscalChanged =
+        (patch.action !== undefined && patch.action !== current.action) ||
+        (patch.cuentaContable !== undefined &&
+          patch.cuentaContable !== current.cuentaContable);
+      if (
+        fiscalChanged &&
+        (patch.mensajeReceptorXml === undefined || patch.filaLibro === undefined)
+      ) {
+        throw new Error("ERR_GATE_FISCAL_CONTENT_STALE");
+      }
 
       const nextVersion = current.version + 1;
       const content = ApprovalGate.contentOf({

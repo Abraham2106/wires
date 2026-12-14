@@ -1,4 +1,4 @@
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -6,6 +6,7 @@ import {
   assertPadResultMatches,
   launchPad,
   readPadResult,
+  writePadInputFile,
 } from "../src/launch.js";
 
 const args = {
@@ -37,6 +38,43 @@ describe("launchPad", () => {
   });
 });
 
+describe("writePadInputFile", () => {
+  it("escribe la fila aprobada de forma atómica y la relee", async () => {
+    const dir = mkdtempSync(path.join(os.tmpdir(), "wires-pad-in-"));
+    const file = path.join(dir, "nested", "input.json");
+    await writePadInputFile(file, {
+      proposalId: "prop-1",
+      contentHash: "a".repeat(64),
+      fila: { cuenta: "6-1-01", total: 28250 },
+    });
+    const written = JSON.parse(readFileSync(file, "utf8")) as {
+      proposalId: string;
+      fila: { total: number };
+    };
+    expect(written.proposalId).toBe("prop-1");
+    expect(written.fila.total).toBe(28250);
+  });
+
+  it("rechaza hash inválido y proposalId vacío", async () => {
+    const dir = mkdtempSync(path.join(os.tmpdir(), "wires-pad-in-"));
+    const file = path.join(dir, "input.json");
+    await expect(
+      writePadInputFile(file, {
+        proposalId: "prop-1",
+        contentHash: "no-es-hash",
+        fila: {},
+      }),
+    ).rejects.toThrow("ERR_PAD_INPUT_INVALID");
+    await expect(
+      writePadInputFile(file, {
+        proposalId: "  ",
+        contentHash: "a".repeat(64),
+        fila: {},
+      }),
+    ).rejects.toThrow("ERR_PAD_INPUT_INVALID");
+  });
+});
+
 describe("readPadResult", () => {
   it("acepta el formato { ok: true }", async () => {
     const dir = mkdtempSync(path.join(os.tmpdir(), "wires-pad-"));
@@ -62,6 +100,16 @@ describe("readPadResult", () => {
       contentHash: null,
       error: null,
     });
+  });
+
+  it("confina la lectura del resultado al directorio permitido", async () => {
+    const dir = mkdtempSync(path.join(os.tmpdir(), "wires-pad-"));
+    const file = path.join(dir, "result.json");
+    writeFileSync(file, JSON.stringify({ ok: true }));
+    await expect(readPadResult(file, dir)).resolves.toMatchObject({ ok: true });
+    await expect(readPadResult(file, path.join(dir, "otro"))).rejects.toThrow(
+      "ERR_PAD_PATH_OUTSIDE",
+    );
   });
 
   it("no marca OK un error", async () => {
