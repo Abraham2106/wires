@@ -14,6 +14,10 @@ contenido exacto**.
 La demo usa XML sintético y servicios simulados. El diseño original (Cuadra)
 reutiliza patrones de [Quimera](https://github.com/Abraham2106/quimera).
 
+**Integraciones**: lectura de Gmail desde UiPath, envío a Hacienda sandbox,
+flujo de Power Automate Desktop y evaluación con facturas reales (el set no se
+versiona por privacidad). El merge de la rama de integración está en curso.
+
 ## Estado actual
 
 Implementado y verificado con pruebas offline:
