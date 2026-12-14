@@ -1,0 +1,16 @@
+{
+  "name": "@wires/console",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "start": "tsx src/server.ts",
+    "demo": "tsx src/demo.ts"
+  },
+  "dependencies": {
+    "@wires/approval-gate": "workspace:*",
+    "@wires/core": "workspace:*",
+    "@wires/wires-core": "workspace:*"
+  }
+}

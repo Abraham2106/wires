@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<FacturaElectronica xmlns="https://cdn.comprobantelectronico.go.cr/xml-schemas/v4.4/facturaElectronica">
+  <Clave>50613122600011234056700000000000000000004145678901</Clave>
+  <Emisor>
+    <Nombre>Ferretería Los Patitos S.A.</Nombre>
+    <Identificacion>
+      <Tipo>01</Tipo>
+      <Numero>112340567</Numero>
+    </Identificacion>
+  </Emisor>
+  <Receptor>
+    <Nombre>Empresa Ajena de Prueba S.A.</Nombre>
+    <Identificacion>
+      <Tipo>01</Tipo>
+      <Numero>400012345</Numero>
+    </Identificacion>
+  </Receptor>
+  <CondicionVenta>01</CondicionVenta>
+  <MedioPago>01</MedioPago>
+  <DetalleServicio>
+    <LineaDetalle>
+      <NumeroLinea>1</NumeroLinea>
+      <CodigoCABYS>4321160000000</CodigoCABYS>
+      <Cantidad>2.000000</Cantidad>
+      <UnidadMedida>Un</UnidadMedida>
+      <Detalle>Tornillos de acero de 1/4 de pulgada</Detalle>
+      <PrecioUnitario>10000.00</PrecioUnitario>
+      <MontoTotal>20000.00</MontoTotal>
+      <Impuesto>
+        <Codigo>01</Codigo>
+        <Tarifa>13.000000</Tarifa>
+        <Monto>2600.00</Monto>
+      </Impuesto>
+      <MontoTotalLinea>22600.00</MontoTotalLinea>
+    </LineaDetalle>
+    <LineaDetalle>
+      <NumeroLinea>2</NumeroLinea>
+      <CodigoCABYS>5610150000000</CodigoCABYS>
+      <Cantidad>1.000000</Cantidad>
+      <UnidadMedida>Sp</UnidadMedida>
+      <Detalle>Servicio de instalación</Detalle>
+      <PrecioUnitario>5000.00</PrecioUnitario>
+      <MontoTotal>5000.00</MontoTotal>
+      <Impuesto>
+        <Codigo>01</Codigo>
+        <Tarifa>13.000000</Tarifa>
+        <Monto>650.00</Monto>
+      </Impuesto>
+      <MontoTotalLinea>5650.00</MontoTotalLinea>
+    </LineaDetalle>
+  </DetalleServicio>
+  <ResumenFactura>
+    <CodigoTipoMoneda>
+      <CodigoMoneda>CRC</CodigoMoneda>
+    </CodigoTipoMoneda>
+    <FechaEmision>2026-12-13T10:30:00-06:00</FechaEmision>
+    <TotalVentaNeta>25000.00</TotalVentaNeta>
+    <TotalImpuesto>3250.00</TotalImpuesto>
+    <TotalComprobante>28250.00</TotalComprobante>
+  </ResumenFactura>
+</FacturaElectronica>

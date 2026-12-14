@@ -1,0 +1,33 @@
+{
+  "name": "wires",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Bot agéntico de facturas electrónicas de Costa Rica: ingesta, revisión determinista contra Hacienda, propuesta contable, compuerta de aprobación humana y registro auditable.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Abraham2106/wires.git"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "packageManager": "pnpm@10.33.4",
+  "scripts": {
+    "typecheck": "corepack pnpm -r --if-present run typecheck",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:security": "vitest run packages/wires-core/tests/security.test.ts",
+    "dev:console": "tsx apps/wires-console/src/server.ts",
+    "dev:mcp": "tsx apps/wires-mcp/src/main.ts",
+    "dev:agent": "tsx apps/wires-agent/src/main.ts",
+    "wires": "tsx apps/wires-console/src/cli.ts",
+    "demo": "tsx apps/wires-console/src/demo.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.19.1",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.4"
+  }
+}

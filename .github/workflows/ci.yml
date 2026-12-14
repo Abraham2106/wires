@@ -1,0 +1,129 @@
+# CI del monorepo wires (pnpm + TypeScript, Node 22).
+#
+# Notas generales:
+# - Este workflow asume que pnpm-lock.yaml está versionado: `pnpm install
+#   --frozen-lockfile` falla si el lockfile no existe o quedó desactualizado
+#   respecto de package.json. No se genera ningún lockfile aquí.
+# - La versión de pnpm no se duplica en el YAML: pnpm/action-setup@v4 la lee
+#   del campo "packageManager" de package.json (hoy pnpm@10.33.4), que es la
+#   única fuente de verdad.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Permisos mínimos para todo el workflow: solo lectura del repositorio.
+permissions:
+  contents: read
+
+jobs:
+  # Job principal: chequeo de tipos + suite de tests en Linux.
+  verify:
+    name: verify (typecheck + test)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # Corepack respeta el campo packageManager de package.json.
+      - name: Enable corepack
+        run: corepack enable
+
+      # Instala pnpm (versión tomada de package.json). Debe ejecutarse antes
+      # de setup-node para que el cache de pnpm pueda resolverse.
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Test
+        run: pnpm test
+
+  # Auditoría de dependencias: rompe el build ante vulnerabilidades high/critical.
+  audit:
+    name: audit (pnpm audit)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Enable corepack
+        run: corepack enable
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # continue-on-error: false explícito: una vulnerabilidad high o crítica
+      # debe hacer fallar el job.
+      - name: Audit (high)
+        run: pnpm audit --audit-level=high
+        continue-on-error: false
+
+  # Escaneo de secretos sobre todo el historial de git.
+  secret-scan:
+    name: secret-scan (gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout (historial completo)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # gitleaks necesita todos los commits, no solo el último
+
+      - name: Gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Comentarios en PRs desactivados: así el job no necesita permiso de
+          # escritura sobre pull requests y basta con contents: read.
+          GITLEAKS_ENABLE_COMMENTS: "false"
+          # En cuentas personales no hace falta licencia; si el repo pasa a una
+          # organización hay que definir GITLEAKS_LICENSE como secret.
+
+  # Power Automate Desktop solo existe en Windows: validamos al menos que el
+  # monorepo instala y tipa en windows-latest (los tests completos corren en verify).
+  windows-pad:
+    name: windows-pad (install + typecheck)
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Enable corepack
+        run: corepack enable
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        run: pnpm typecheck

@@ -1,0 +1,56 @@
+/**
+ * Lanzamiento de flujos de Power Automate Desktop (PAD) mediante el esquema
+ * de URL registrado en Windows.
+ *
+ * El formato exacto de los argumentos se valida en Windows con Power Automate
+ * Desktop: el esquema `ms-powerautomate:` lo resuelve el cliente instalado.
+ * En la versión gratuita el flujo no puede dispararse desde la nube, así que
+ * el lanzamiento siempre es local.
+ */
+
+export interface PadLaunchArgs {
+  flowId: string;
+  proposalId: string;
+  resultFile: string;
+}
+
+const PAD_URL_PREFIX = "ms-powerautomate:/console/flow/run";
+
+/**
+ * Construye la URL `ms-powerautomate:` para ejecutar un flujo con sus
+ * argumentos codificados como query string.
+ *
+ * @throws Error("ERR_PAD_ARG_REQUIRED") si algún argumento está vacío.
+ */
+export function buildPadUrl(args: PadLaunchArgs): string {
+  const entries: ReadonlyArray<readonly [keyof PadLaunchArgs, string]> = [
+    ["flowId", args.flowId],
+    ["proposalId", args.proposalId],
+    ["resultFile", args.resultFile],
+  ];
+
+  const query = entries
+    .map(([key, value]) => {
+      if (value.trim().length === 0) {
+        throw new Error("ERR_PAD_ARG_REQUIRED");
+      }
+      return `${key}=${encodeURIComponent(value)}`;
+    })
+    .join("&");
+
+  return `${PAD_URL_PREFIX}?${query}`;
+}
+
+/**
+ * Verifica que el lanzamiento sea posible en la plataforma actual.
+ *
+ * Power Automate Desktop solo existe para Windows, por lo que cualquier otra
+ * plataforma debe rechazarse antes de intentar abrir la URL.
+ *
+ * @throws Error("ERR_PAD_WINDOWS_ONLY") en plataformas distintas de win32.
+ */
+export function assertPadLaunchAllowed(platform: NodeJS.Platform): void {
+  if (platform !== "win32") {
+    throw new Error("ERR_PAD_WINDOWS_ONLY");
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "name": "@wires/wires-core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "import": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@wires/approval-gate": "workspace:*",
+    "@wires/core": "workspace:*",
+    "fast-xml-parser": "^5.2.5",
+    "zod": "^4.6.7"
+  }
+}

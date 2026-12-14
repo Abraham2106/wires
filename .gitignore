@@ -1,0 +1,18 @@
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# Secretos: jamás al repo
+.env
+.env.*
+*.p12
+*.pem
+*.key
+
+# Datos reales de facturas: solo hashes, etiquetas y métricas suben
+evals/wires/cases/
+evals/wires/out/
+
+# Archivos de resultado locales de Power Automate
+rpa/power-automate/out/

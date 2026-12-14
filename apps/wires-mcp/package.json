@@ -1,0 +1,16 @@
+{
+  "name": "@wires/mcp",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "start": "tsx src/main.ts"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@wires/approval-gate": "workspace:*",
+    "@wires/core": "workspace:*",
+    "@wires/wires-core": "workspace:*"
+  }
+}

@@ -1,0 +1,88 @@
+# wires
+
+Bot agéntico de facturas electrónicas de Costa Rica. Recibe una factura (XML de
+Hacienda 4.4), la revisa con reglas deterministas, propone el registro contable y
+el Mensaje Receptor, y **no ejecuta nada hasta que una persona aprueba el
+contenido exacto**.
+
+> Nace del spec [Cuadra](../spec-bot-rpa.md) ("cuadra" era un placeholder). La
+> arquitectura reutiliza patrones de [Quimera](https://github.com/Abraham2106/quimera).
+
+## Estado actual
+
+Implementado y verificado con pruebas offline:
+
+- `@wires/core`: cédula CR (incluye jurídica alfanumérica 4.4 como
+  `3-101-A00001`), dinero exacto en enteros, hash canónico, redacción de datos
+  sensibles, envoltorio de dato no confiable y cadena de auditoría.
+- `@wires/approval-gate`: compuerta atada a `content_hash`, a la versión vigente
+  del documento y con actor + justificación obligatorios.
+- `@wires/wires-core`: parser XML seguro (rechaza XXE antes de parsear), reglas
+  R1–R8, ingesta, armado de propuesta, Mensaje Receptor borrador y runtime
+  offline para demo/pruebas.
+- `@wires/mcp`: servidor MCP `stdio` con 10 herramientas. **No** hay herramienta
+  para aprobar, enviar a Hacienda ni lanzar Power Automate.
+- `@wires/agent`: bucle del agente con puerto de modelo, allowlist de campos por
+  herramienta y modelo mock determinista.
+- `@wires/console`: API local en `127.0.0.1:8790` y consola web para aprobar,
+  editar y rechazar propuestas.
+- `@wires/pad-bridge`: constructor de la URL `ms-powerautomate:` y lectura del
+  archivo de resultado (solo Windows para lanzar).
+
+Diseñado pero **no implementado**: lectura real de Gmail desde UiPath, envío real
+al sandbox de Hacienda, flujo de Power Automate Desktop, persistencia Postgres en
+runtime (las migraciones están), y el set de facturas reales. Ver
+`docs/wires/` y `reports/`.
+
+## Arranque
+
+Requiere Node.js 22+ y pnpm 10 (`corepack enable`).
+
+```sh
+corepack pnpm install
+corepack pnpm test      # 123+ pruebas offline
+corepack pnpm demo      # flujo completo: ingesta → propuesta → compuerta → auditoría
+corepack pnpm dev:console  # consola en http://127.0.0.1:8790
+corepack pnpm dev:mcp      # servidor MCP stdio
+corepack pnpm dev:agent    # bucle del agente sobre un fixture
+```
+
+## Arquitectura
+
+```text
+@wires/core          contratos Zod, dinero, hash, cédula, auditoría
+  ├── @wires/approval-gate   la compuerta: hash + versión + actor + justificación
+  └── @wires/wires-core      parser seguro, R1-R8, ingesta, propuestas, runtime offline
+        ├── @wires/mcp       herramientas MCP (solo lectura y borradores)
+        ├── @wires/agent     bucle del agente (nunca toca DB ni Hacienda directo)
+        └── @wires/console   API local + UI de aprobación
+```
+
+Dirección de dependencias: `core ← approval-gate/wires-core ← apps`. Ningún
+paquete de dominio importa una app.
+
+## Invariantes de seguridad
+
+- El XML externo se rechaza si trae `DOCTYPE`/`ENTITY`; nunca se resuelven
+  entidades.
+- Todo dato externo se trata como dato, no instrucción. El modelo solo ve los
+  campos de la allowlist por herramienta, nunca el correo ni el XML crudo.
+- Una aprobación vale solo para el hash exacto aprobado y la última versión de
+  la propuesta. Editar invalida la anterior.
+- La consola escucha solo en loopback.
+- El Mensaje Receptor va solo al sandbox mientras se desarrolla; producción es
+  decisión de la pyme dueña de las credenciales.
+- La bitácora encadena `prev_hash`/`event_hash`.
+
+## Privacidad
+
+Las facturas reales viven en `evals/wires/cases/` (gitignored). Al repo solo
+suben hashes, etiquetas y métricas. Nunca se commitean `.env`, certificados
+`.p12`, PINs ni datos de contribuyentes reales.
+
+## Límites
+
+Esto es un proyecto de desarrollo: **no** es certificación oficial del
+Ministerio de Hacienda, ni de UiPath, ni de Microsoft. Pasar las pruebas del
+simulador no constituye aceptación fiscal. Ver `SECURITY.md` cuando exista y
+`docs/wires/seguridad.md` para el modelo de amenaza.
